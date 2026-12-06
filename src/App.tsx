@@ -17,12 +17,14 @@ import SmartIrrigationScheduler from "./SmartIrrigationScheduler";
 
 type Screen = "dashboard" | "weather" | "mandi" | "profit" | "smartFarm" | "irrigation" | "soil" | "crops" | "rotation" | "cropDoctor" | "schemes" | "advisory" | "settings";
 type Language = "en" | "kn" | "hi" | "te" | "ta" | "mr";
-const regionalLanguageByIndianState: Record<string, Language> = {
+const stateLanguageMap: Record<string, Language> = {
   karnataka: "kn",
   telangana: "te",
   "andhra pradesh": "te",
   "tamil nadu": "ta",
+  puducherry: "ta",
   maharashtra: "mr",
+  goa: "mr",
   "uttar pradesh": "hi",
   "madhya pradesh": "hi",
   bihar: "hi",
@@ -46,7 +48,7 @@ const languageNativeNames: Record<Language, string> = {
 };
 
 function languageForIndianState(stateName: string): Language {
-  return regionalLanguageByIndianState[stateName.trim().toLowerCase()] ?? "en";
+  return stateLanguageMap[stateName.trim().toLowerCase()] ?? "en";
 }
 
 type LocalizedCopy<T> = Partial<Record<Language, T>> & { en: T };
@@ -78,6 +80,8 @@ type CachedMandiPrices = { records: MandiRecord[]; timestamp: string };
 
 const PROFILE_KEY = "krishimitra-farmer-profile";
 const WEATHER_LOCATION_KEY = "krishimitra-weather-location";
+const LANGUAGE_PREFERENCE_KEY = "languagePreference";
+const MANUAL_LANGUAGE_OVERRIDE_KEY = "manualLanguageOverride";
 const WEATHER_CACHE_KEY = "krishimitra-weather-cache";
 const MANDI_CACHE_KEY = "krishimitra-mandi-cache";
 const CROP_DOCTOR_CACHE_KEY = "krishimitra-crop-doctor-cache";
@@ -121,6 +125,7 @@ const text = {
     locationAttribution: "Location lookup by © OpenStreetMap contributors.", locationDetected: "Location found",
     languageAutoSetMessage: "Language auto-set to {language} based on {state}.",
     switchToEnglish: "Switch back to English",
+    languageSaveError: "Could not save your language preference in this browser.",
     noLocationResults: "No locations found. Try a nearby town or district.",
     selectLocation: "Select the correct location", selectedLocation: "Selected location",
     clearLocation: "Change location", currentTemperature: "Temperature", rainfall: "Rainfall",
@@ -676,6 +681,24 @@ function readSavedWeatherLocation(): WeatherLocation | null {
   }
 }
 
+function isLanguage(value: string | null): value is Language {
+  return value !== null && Object.prototype.hasOwnProperty.call(languageNativeNames, value);
+}
+
+function readSavedLanguagePreference(): { language: Language; manualOverride: boolean } {
+  try {
+    const manualOverride = localStorage.getItem(MANUAL_LANGUAGE_OVERRIDE_KEY) === "true";
+    const savedLanguage = localStorage.getItem(LANGUAGE_PREFERENCE_KEY);
+    return {
+      language: manualOverride && isLanguage(savedLanguage) ? savedLanguage : "en",
+      manualOverride,
+    };
+  } catch (error) {
+    console.error("Could not read the saved language preference.", error);
+    return { language: "en", manualOverride: false };
+  }
+}
+
 function validTimestamp(value: unknown): value is string {
   return typeof value === "string" && Number.isFinite(Date.parse(value));
 }
@@ -1211,6 +1234,7 @@ const teluguText: CompleteAppTranslations = {
   cropDoctorChemicalInsecticide: "పేర్కొన్న పురుగు నిర్ధారితమైతే, ఈ పంట, పురుగును లేబుల్‌లో పేర్కొన్న ప్రస్తుతం నమోదైన ఉత్పత్తినే వాడండి; స్థానిక సలహా తీసుకుని లేబుల్ పాటించండి.",
   cropDoctorChemicalVector: "తెల్లదోమ లేదా త్రిప్స్ నిర్ధారితమైతే, నమోదైన వాహక నియంత్రణ ఉత్పత్తి గురించి స్థానిక సలహా పొందండి. ఇది వైరస్ సోకిన మొక్కలను నయం చేయదు; లేబుల్ పాటించండి.",
   cropDoctorChemicalBorer: "తొలిచే పురుగు నిర్ధారితమైతే, ఈ పంట, పురుగుకు నమోదైన ఉత్పత్తి గురించి స్థానిక KVK లేదా వ్యవసాయ అధికారిని అడిగి, లేబుల్ పాటించండి.",
+  languageSaveError: "ఈ బ్రౌజర్‌లో మీ భాష ప్రాధాన్యతను సేవ్ చేయలేకపోయాం.",
 };
 
 const tamilText: CompleteAppTranslations = {
@@ -1506,6 +1530,7 @@ const tamilText: CompleteAppTranslations = {
   cropDoctorChemicalInsecticide: "குறிப்பிட்ட பூச்சி உறுதியானால், இந்தப் பயிரையும் பூச்சியையும் லேபிளில் குறிப்பிடும் தற்போது பதிவு செய்யப்பட்ட பொருளை மட்டுமே பயன்படுத்தி, உள்ளூர் ஆலோசனை மற்றும் லேபிளைப் பின்பற்றவும்.",
   cropDoctorChemicalVector: "வெள்ளை ஈ அல்லது த்ரிப்ஸ் உறுதியானால், பதிவு செய்யப்பட்ட நோய் பரப்பி கட்டுப்பாட்டுப் பொருள் பற்றி உள்ளூர் ஆலோசனை பெறவும். வைரஸ் பாதித்த செடிகளை இது குணப்படுத்தாது; லேபிளைப் பின்பற்றவும்.",
   cropDoctorChemicalBorer: "துளைப்பான் உறுதியானால், இந்தப் பயிருக்கும் பூச்சிக்கும் பதிவு செய்யப்பட்ட பொருள் பற்றி உள்ளூர் KVK அல்லது வேளாண் அலுவலரிடம் கேட்டுத் தெரிந்து லேபிளைப் பின்பற்றவும்.",
+  languageSaveError: "இந்த உலாவியில் உங்கள் மொழி விருப்பத்தைச் சேமிக்க முடியவில்லை.",
 };
 
 const marathiText: CompleteAppTranslations = {
@@ -1796,6 +1821,7 @@ const marathiText: CompleteAppTranslations = {
   cropDoctorChemicalInsecticide: "नमूद केलेली कीड निश्चित झाल्यास, या पिकासाठी व किडीसाठी लेबलवर नमूद असलेले सध्या नोंदणीकृत उत्पादनच वापरा; स्थानिक सल्ला आणि लेबल पाळा.",
   cropDoctorChemicalVector: "पांढरी माशी किंवा थ्रिप्स निश्चित झाल्यास नोंदणीकृत वाहक-नियंत्रण उत्पादनासाठी स्थानिक सल्ला घ्या. विषाणूग्रस्त झाडे बरी होत नाहीत; लेबल पाळा.",
   cropDoctorChemicalBorer: "खोड पोखरणारी कीड निश्चित झाल्यास या पिकासाठी व किडीसाठी नोंदणीकृत औषधाबद्दल स्थानिक KVK किंवा कृषी अधिकाऱ्यांना विचारा आणि लेबल पाळा.",
+  languageSaveError: "या ब्राउझरमध्ये तुमची भाषा पसंती जतन करता आली नाही.",
 };
 
 const languageText: Record<Language, AppTranslations> = {
@@ -1996,8 +2022,9 @@ const advisoryCopy: LocalizedCopy<AdvisoryLanguageCopy> = {
 };
 
 function App() {
-  const [language, setLanguage] = useState<Language>("en");
-  const manualLanguageOverride = useRef(false);
+  const [savedLanguagePreference] = useState(readSavedLanguagePreference);
+  const [language, setLanguage] = useState<Language>(savedLanguagePreference.language);
+  const manualLanguageOverride = useRef(savedLanguagePreference.manualOverride);
   const [autoLanguageNotice, setAutoLanguageNotice] = useState<{ language: Language; state: string } | null>(null);
   const [screen, setScreen] = useState<Screen>("dashboard");
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
@@ -2031,6 +2058,13 @@ function App() {
     manualLanguageOverride.current = true;
     setLanguage(nextLanguage);
     setAutoLanguageNotice(null);
+    try {
+      localStorage.setItem(MANUAL_LANGUAGE_OVERRIDE_KEY, "true");
+      localStorage.setItem(LANGUAGE_PREFERENCE_KEY, nextLanguage);
+    } catch (error) {
+      console.error("Could not save the selected language preference.", error);
+      setNotice(t("languageSaveError"));
+    }
   };
   const applyLocationLanguage = useCallback((stateName: string | null) => {
     if (!stateName || manualLanguageOverride.current) return;
@@ -2245,6 +2279,7 @@ function App() {
           {autoLanguageNotice && <div className="language-auto-notice" role="status">
             <span>{t("languageAutoSetMessage").replace("{language}", languageNativeNames[autoLanguageNotice.language]).replace("{state}", autoLanguageNotice.state)}</span>
             <button type="button" onClick={() => selectLanguageManually("en")}>{t("switchToEnglish")}</button>
+            <button type="button" className="language-auto-dismiss" onClick={() => setAutoLanguageNotice(null)} aria-label={t("close")}>×</button>
           </div>}
           {notice && <div className="toast" role="status"><span>✓</span>{notice}<button onClick={() => setNotice("")} aria-label={t("close")}>×</button></div>}
           {screen === "dashboard" && <Dashboard t={t} profile={profile} navigate={navigate} weatherLocation={weatherLocation} weatherForecast={weatherForecast} weatherLoading={weatherLoading} />}
