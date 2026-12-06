@@ -49,8 +49,8 @@ const languageNativeNames: Record<Language, string> = {
   mr: "मराठी",
 };
 
-function languageForIndianState(stateName: string): Language {
-  return stateLanguageMap[stateName.trim().toLowerCase()] ?? "en";
+function languageForIndianState(stateName: string | null): Language {
+  return stateName ? stateLanguageMap[stateName.trim().toLowerCase()] ?? "en" : "en";
 }
 
 type LocalizedCopy<T> = Partial<Record<Language, T>> & { en: T };
@@ -84,6 +84,7 @@ const PROFILE_KEY = "krishimitra-farmer-profile";
 const WEATHER_LOCATION_KEY = "krishimitra-weather-location";
 const LANGUAGE_PREFERENCE_KEY = "languagePreference";
 const MANUAL_LANGUAGE_OVERRIDE_KEY = "manualLanguageOverride";
+const MANUAL_LANGUAGE_LOCATION_KEY = "manualLanguageOverrideLocation";
 const WEATHER_CACHE_KEY = "krishimitra-weather-cache";
 const MANDI_CACHE_KEY = "krishimitra-mandi-cache";
 const CROP_DOCTOR_CACHE_KEY = "krishimitra-crop-doctor-cache";
@@ -687,9 +688,10 @@ function isLanguage(value: string | null): value is Language {
   return value !== null && Object.prototype.hasOwnProperty.call(languageNativeNames, value);
 }
 
-function readSavedLanguagePreference(): { language: Language; manualOverride: boolean } {
+function readSavedLanguagePreference(locationKey: string | null): { language: Language; manualOverride: boolean } {
   try {
-    const manualOverride = localStorage.getItem(MANUAL_LANGUAGE_OVERRIDE_KEY) === "true";
+    const manualOverride = localStorage.getItem(MANUAL_LANGUAGE_OVERRIDE_KEY) === "true"
+      && localStorage.getItem(MANUAL_LANGUAGE_LOCATION_KEY) === (locationKey ?? "");
     const savedLanguage = localStorage.getItem(LANGUAGE_PREFERENCE_KEY);
     return {
       language: manualOverride && isLanguage(savedLanguage) ? savedLanguage : "en",
@@ -2024,9 +2026,12 @@ const advisoryCopy: LocalizedCopy<AdvisoryLanguageCopy> = {
 };
 
 function App() {
-  const [savedLanguagePreference] = useState(readSavedLanguagePreference);
+  const [weatherLocation, setWeatherLocation] = useState<WeatherLocation | null>(readSavedWeatherLocation);
+  const [savedLanguagePreference] = useState(() => readSavedLanguagePreference(weatherLocation?.id ?? null));
   const [language, setLanguage] = useState<Language>(savedLanguagePreference.language);
   const manualLanguageOverride = useRef(savedLanguagePreference.manualOverride);
+  const selectedLanguageLocationKey = useRef<string | null>(weatherLocation?.id ?? null);
+  const lastAutoLanguageLocationKey = useRef<string | null>(null);
   const [autoLanguageNotice, setAutoLanguageNotice] = useState<{ language: Language; state: string } | null>(null);
   const [screen, setScreen] = useState<Screen>("dashboard");
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
@@ -2043,7 +2048,6 @@ function App() {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatInput, setChatInput] = useState("");
   const [mobileMore, setMobileMore] = useState(false);
-  const [weatherLocation, setWeatherLocation] = useState<WeatherLocation | null>(readSavedWeatherLocation);
   const [weatherForecast, setWeatherForecast] = useState<WeatherForecast | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [weatherError, setWeatherError] = useState("");
@@ -2056,24 +2060,41 @@ function App() {
   const [bioInputArea, setBioInputArea] = useState(profile?.land ?? "");
   const [bioInputSeedBatch, setBioInputSeedBatch] = useState("");
   const t = (key: keyof typeof text.en) => languageText[language][key] ?? text.en[key];
+  const resetManualLanguageOverrideForLocation = useCallback((locationKey: string | null) => {
+    if (selectedLanguageLocationKey.current === locationKey) return;
+    selectedLanguageLocationKey.current = locationKey;
+    lastAutoLanguageLocationKey.current = null;
+    manualLanguageOverride.current = false;
+    try {
+      localStorage.removeItem(MANUAL_LANGUAGE_OVERRIDE_KEY);
+      localStorage.removeItem(MANUAL_LANGUAGE_LOCATION_KEY);
+    } catch (error) {
+      console.error("Could not clear the previous manual language preference.", error);
+      setNotice(text.en.languageSaveError);
+    }
+  }, []);
   const selectLanguageManually = (nextLanguage: Language) => {
     manualLanguageOverride.current = true;
     setLanguage(nextLanguage);
     setAutoLanguageNotice(null);
     try {
-      localStorage.setItem(MANUAL_LANGUAGE_OVERRIDE_KEY, "true");
       localStorage.setItem(LANGUAGE_PREFERENCE_KEY, nextLanguage);
+      localStorage.setItem(MANUAL_LANGUAGE_LOCATION_KEY, selectedLanguageLocationKey.current ?? "");
+      localStorage.setItem(MANUAL_LANGUAGE_OVERRIDE_KEY, "true");
     } catch (error) {
       console.error("Could not save the selected language preference.", error);
       setNotice(t("languageSaveError"));
     }
   };
-  const applyLocationLanguage = useCallback((stateName: string | null) => {
-    if (!stateName || manualLanguageOverride.current) return;
+  const applyLocationLanguage = useCallback((stateName: string | null, locationKey: string, locationName: string) => {
+    resetManualLanguageOverrideForLocation(locationKey);
+    if (manualLanguageOverride.current) return;
+    if (lastAutoLanguageLocationKey.current === locationKey) return;
     const nextLanguage = languageForIndianState(stateName);
     setLanguage(nextLanguage);
-    setAutoLanguageNotice({ language: nextLanguage, state: stateName });
-  }, []);
+    setAutoLanguageNotice({ language: nextLanguage, state: locationName });
+    lastAutoLanguageLocationKey.current = locationKey;
+  }, [resetManualLanguageOverrideForLocation]);
 
   useEffect(() => {
     const updateConnection = () => setIsOnline(navigator.onLine);
@@ -2086,7 +2107,9 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (weatherLocation?.admin1) applyLocationLanguage(weatherLocation.admin1);
+    if (weatherLocation) {
+      applyLocationLanguage(weatherLocation.admin1, weatherLocation.id, weatherLocation.admin1 ?? weatherLocation.name);
+    }
   }, [weatherLocation, applyLocationLanguage]);
 
   useEffect(() => {
@@ -2154,6 +2177,7 @@ function App() {
   }
 
   function chooseWeatherLocation(location: WeatherLocation) {
+    resetManualLanguageOverrideForLocation(location.id);
     setWeatherForecast(null);
     setWeatherUpdatedAt(null);
     setWeatherLocation(location);
@@ -2166,6 +2190,7 @@ function App() {
   }
 
   function clearWeatherLocation() {
+    resetManualLanguageOverrideForLocation(null);
     setWeatherLocation(null);
     setWeatherForecast(null);
     setWeatherUpdatedAt(null);
@@ -6513,7 +6538,7 @@ function useIndianLocationSuggestions(query: string, active: boolean, showDefaul
 function ProfileForm({ t, profile, saveProfile, onLocationStateDetected }: PageProps & {
   profile: FarmerProfile | null;
   saveProfile: (profile: FarmerProfile) => boolean;
-  onLocationStateDetected: (stateName: string | null) => void;
+  onLocationStateDetected: (stateName: string | null, locationKey: string, locationName: string) => void;
 }) {
   const [form, setForm] = useState<FarmerProfile>(profile ?? { name: "", village: "", district: "", land: "", soil: "", irrigation: "" });
   const [villageActive, setVillageActive] = useState(false);
@@ -6528,7 +6553,7 @@ function ProfileForm({ t, profile, saveProfile, onLocationStateDetected }: PageP
   }
   function chooseVillage(location: ProfileLocationSuggestion) {
     locationDetection.cancelDetection();
-    onLocationStateDetected(location.state);
+    onLocationStateDetected(location.state, `profile:${location.id}`, location.name);
     setForm((current) => ({
       ...current,
       village: location.name,
@@ -6539,7 +6564,7 @@ function ProfileForm({ t, profile, saveProfile, onLocationStateDetected }: PageP
   }
   function chooseDistrict(location: ProfileLocationSuggestion) {
     locationDetection.cancelDetection();
-    onLocationStateDetected(location.state);
+    onLocationStateDetected(location.state, `profile:${location.id}`, location.name);
     setForm((current) => ({ ...current, district: location.district ?? location.name }));
     setDistrictActive(false);
     setDistrictShowDefaults(false);
@@ -6547,7 +6572,7 @@ function ProfileForm({ t, profile, saveProfile, onLocationStateDetected }: PageP
   async function detectProfileLocation() {
     const place = await locationDetection.detectCurrentLocation();
     if (place) {
-      onLocationStateDetected(place.state);
+      onLocationStateDetected(place.state, `profile:${place.weatherLocation.id}`, place.village);
       setForm((current) => ({ ...current, village: place.village, district: place.district }));
       setVillageActive(false);
       setDistrictActive(false);

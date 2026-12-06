@@ -179,6 +179,7 @@ export async function searchWeatherLocations(query: string, signal?: AbortSignal
     const name = stringValue(result.name);
     const country = stringValue(result.country);
     const countryCode = stringValue(result.country_code);
+    const admin1 = stringValue(result.admin1)?.trim() || null;
     const latitude = numberValue(result.latitude);
     const longitude = numberValue(result.longitude);
     if (!name || !country || latitude === null || longitude === null) return [];
@@ -186,7 +187,7 @@ export async function searchWeatherLocations(query: string, signal?: AbortSignal
     return [{
       id: `${latitude},${longitude}`,
       name,
-      admin1: stringValue(result.admin1),
+      admin1,
       admin2: stringValue(result.admin2),
       country,
       countryCode,
