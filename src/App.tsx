@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   fetchWeatherForecast,
+  reverseGeocodeCoordinates,
   searchWeatherLocations,
   WeatherServiceError,
   type WeatherForecast,
   type WeatherLocation,
+  type ReverseGeocodedLocation,
 } from "./weatherService";
 import {
   createSampleMandiRecords,
@@ -2822,12 +2824,7 @@ function weatherAdvisories(forecast: WeatherForecast, t: Translate) {
   return advisories;
 }
 
-type DetectedFarmLocation = {
-  weatherLocation: WeatherLocation;
-  village: string;
-  district: string;
-  state: string;
-};
+type DetectedFarmLocation = ReverseGeocodedLocation;
 
 type LocationDetectionError =
   | "locationPermissionError"
@@ -2836,80 +2833,91 @@ type LocationDetectionError =
   | "locationUnsupportedError"
   | "locationServiceError";
 
-function getCurrentCoordinates(): Promise<{ latitude: number; longitude: number }> {
-  if (!navigator.geolocation) return Promise.reject(new Error("locationUnsupportedError"));
+function getCurrentCoordinates(signal: AbortSignal): Promise<{ latitude: number; longitude: number }> {
+  const geolocation = navigator.geolocation;
+  if (!geolocation) return Promise.reject(new Error("locationUnsupportedError"));
+
   return new Promise((resolve, reject) => {
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => resolve({ latitude: coords.latitude, longitude: coords.longitude }),
-      (error) => reject(new Error(
+    const startedAt = Date.now();
+    let watchId: number | null = null;
+    let fallbackTimer: number | null = null;
+    let timeoutTimer: number | null = null;
+    let bestPosition: GeolocationPosition | null = null;
+    let settled = false;
+
+    function cleanup() {
+      if (watchId !== null) geolocation.clearWatch(watchId);
+      if (fallbackTimer !== null) window.clearTimeout(fallbackTimer);
+      if (timeoutTimer !== null) window.clearTimeout(timeoutTimer);
+      signal.removeEventListener("abort", onAbort);
+    }
+
+    function finishWithPosition(position: GeolocationPosition) {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+    }
+
+    function finishWithError(error: Error) {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(error);
+    }
+
+    function onAbort() {
+      finishWithError(new DOMException("Location detection was cancelled.", "AbortError"));
+    }
+
+    function onSuccess(position: GeolocationPosition) {
+      const accuracy = position.coords.accuracy;
+      if (!Number.isFinite(accuracy)) return;
+      if (accuracy <= 100) {
+        finishWithPosition(position);
+        return;
+      }
+      if (Date.now() - startedAt <= 5000 && (!bestPosition || accuracy < bestPosition.coords.accuracy)) {
+        bestPosition = position;
+      }
+    }
+
+    function onError(error: GeolocationPositionError) {
+      if (bestPosition) {
+        finishWithPosition(bestPosition);
+        return;
+      }
+      finishWithError(new Error(
         error.code === error.PERMISSION_DENIED ? "locationPermissionError"
           : error.code === error.TIMEOUT ? "locationTimeoutError"
             : "locationUnavailableError",
-      )),
-      { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 },
-    );
+      ));
+    }
+
+    if (signal.aborted) {
+      onAbort();
+      return;
+    }
+    signal.addEventListener("abort", onAbort, { once: true });
+    fallbackTimer = window.setTimeout(() => {
+      if (bestPosition) finishWithPosition(bestPosition);
+    }, 5000);
+    timeoutTimer = window.setTimeout(() => {
+      if (bestPosition) finishWithPosition(bestPosition);
+      else finishWithError(new Error("locationTimeoutError"));
+    }, 15000);
+
+    try {
+      watchId = geolocation.watchPosition(onSuccess, onError, {
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 0,
+      });
+      if (settled) geolocation.clearWatch(watchId);
+    } catch (error) {
+      finishWithError(error instanceof Error ? error : new Error("locationUnavailableError"));
+    }
   });
-}
-
-function addressPart(address: Record<string, unknown>, keys: string[]): string | null {
-  for (const key of keys) {
-    const value = address[key];
-    if (typeof value === "string" && value.trim()) return value.trim();
-  }
-  return null;
-}
-
-async function reverseGeocodeCoordinates(latitude: number, longitude: number, signal: AbortSignal): Promise<DetectedFarmLocation> {
-  const url = new URL("https://nominatim.openstreetmap.org/reverse");
-  url.search = new URLSearchParams({
-    format: "jsonv2",
-    lat: String(latitude),
-    lon: String(longitude),
-    zoom: "16",
-    addressdetails: "1",
-    "accept-language": "en",
-  }).toString();
-
-  let response: Response;
-  try {
-    response = await fetch(url, { signal, headers: { Accept: "application/json" } });
-  } catch (error) {
-    if (signal.aborted) throw error;
-    throw new Error("locationServiceError");
-  }
-  if (!response.ok) throw new Error("locationServiceError");
-
-  let payload: unknown;
-  try {
-    payload = await response.json();
-  } catch {
-    throw new Error("locationServiceError");
-  }
-  if (!isLocationRecord(payload) || !isLocationRecord(payload.address)) throw new Error("locationServiceError");
-
-  const address = payload.address;
-  const village = addressPart(address, ["village", "town", "city", "hamlet", "municipality", "locality", "suburb", "neighbourhood", "quarter"]);
-  const district = addressPart(address, ["state_district", "district", "county", "city_district"]);
-  const state = addressPart(address, ["state", "province", "region"]);
-  if (!village || !district || !state) throw new Error("locationServiceError");
-
-  const country = addressPart(address, ["country"]) ?? "";
-  const countryCode = addressPart(address, ["country_code"])?.toUpperCase() ?? null;
-  return {
-    village,
-    district,
-    state,
-    weatherLocation: {
-      id: `${latitude},${longitude}`,
-      name: village,
-      admin1: state,
-      admin2: district,
-      country,
-      countryCode,
-      latitude,
-      longitude,
-    },
-  };
 }
 
 function locationDetectionErrorKey(error: unknown): LocationDetectionError {
@@ -2931,25 +2939,24 @@ function useCurrentLocationDetection() {
   const [error, setError] = useState<LocationDetectionError | "">("");
   const [detectedPlace, setDetectedPlace] = useState<DetectedFarmLocation | null>(null);
   const requestId = useRef(0);
-  const reverseController = useRef<AbortController | null>(null);
+  const locationController = useRef<AbortController | null>(null);
 
   useEffect(() => () => {
     requestId.current += 1;
-    reverseController.current?.abort();
+    locationController.current?.abort();
   }, []);
 
   async function detectCurrentLocation(): Promise<DetectedFarmLocation | null> {
     const activeRequest = ++requestId.current;
-    reverseController.current?.abort();
-    reverseController.current = null;
+    locationController.current?.abort();
+    const controller = new AbortController();
+    locationController.current = controller;
     setLoading(true);
     setError("");
     setDetectedPlace(null);
     try {
-      const coordinates = await getCurrentCoordinates();
-      if (requestId.current !== activeRequest) return null;
-      const controller = new AbortController();
-      reverseController.current = controller;
+      const coordinates = await getCurrentCoordinates(controller.signal);
+      if (requestId.current !== activeRequest || controller.signal.aborted) return null;
       const place = await reverseGeocodeCoordinates(coordinates.latitude, coordinates.longitude, controller.signal);
       if (requestId.current !== activeRequest || controller.signal.aborted) return null;
       setDetectedPlace(place);
@@ -2959,14 +2966,17 @@ function useCurrentLocationDetection() {
       setError(locationDetectionErrorKey(caught));
       return null;
     } finally {
-      if (requestId.current === activeRequest) setLoading(false);
+      if (requestId.current === activeRequest) {
+        setLoading(false);
+        if (locationController.current === controller) locationController.current = null;
+      }
     }
   }
 
   function cancelDetection() {
     requestId.current += 1;
-    reverseController.current?.abort();
-    reverseController.current = null;
+    locationController.current?.abort();
+    locationController.current = null;
     setLoading(false);
     setError("");
     setDetectedPlace(null);
@@ -3399,7 +3409,7 @@ function Weather({ t, language, location, forecast, loading, error, updatedAt, i
     {forecast && location && <>
       <section className="weather-live-hero">
         <div className="weather-live-main">
-          <div className="weather-live-location"><span>⌖</span>{location.name}, {location.admin1 ?? location.country}<span className={isCached ? "offline-tag" : "live-tag"}><i />{isCached ? t("cachedData") : t("live")}</span></div>
+          <div className="weather-live-location"><span>⌖</span>{locationLabel(location)}<span className={isCached ? "offline-tag" : "live-tag"}><i />{isCached ? t("cachedData") : t("live")}</span></div>
           <div className="live-temperature">{forecast.current.temperature ?? "—"}<span>°C</span></div>
           <div className="live-condition"><span>{weatherIcon(forecast.current.weatherCode)}</span>{weatherCondition(forecast.current.weatherCode, t)}</div>
           <p>{t("currentConditions")} · {forecast.current.time.replace("T", " ")}</p>
@@ -3415,7 +3425,7 @@ function Weather({ t, language, location, forecast, loading, error, updatedAt, i
       <div className="weather-data-meta"><span>{t("dataSource")}: <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · {forecast.timezone}</span><span>{t("lastUpdated")}: {updatedLabel}</span><button className="button button-outline" onClick={onRefresh} disabled={loading}>{loading ? <><span className="spinner" />{t("refreshing")}</> : <>↻ &nbsp;{t("refreshWeather")}</>}</button></div>
       {loading && <div className="weather-refresh-status" role="status"><span className="spinner" />{t("refreshing")}</div>}
       <section className="panel forecast-panel live-forecast-panel">
-        <div className="panel-heading"><div><div className="eyebrow">{location.name}</div><h2>{t("forecastTitle")}</h2></div><span className={isCached ? "offline-tag" : "live-tag"}><i />{isCached ? t("cachedData") : t("live")}</span></div>
+        <div className="panel-heading"><div><div className="eyebrow">{locationLabel(location)}</div><h2>{t("forecastTitle")}</h2></div><span className={isCached ? "offline-tag" : "live-tag"}><i />{isCached ? t("cachedData") : t("live")}</span></div>
         <SevenDayWeatherChart days={forecast.daily} locale={locale} t={t} />
         <div className="seven-day-grid">{forecast.daily.map((day) => {
           const date = new Date(`${day.date}T12:00:00`);

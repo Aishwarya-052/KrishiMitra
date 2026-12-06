@@ -9,6 +9,13 @@ export type WeatherLocation = {
   longitude: number;
 };
 
+export type ReverseGeocodedLocation = {
+  weatherLocation: WeatherLocation;
+  village: string;
+  district: string;
+  state: string;
+};
+
 export type CurrentWeather = {
   time: string;
   temperature: number | null;
@@ -82,6 +89,71 @@ function numberValue(value: unknown): number | null {
 
 function stringValue(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function addressPart(address: JsonRecord, keys: string[]): string | null {
+  for (const key of keys) {
+    const value = address[key];
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return null;
+}
+
+export async function reverseGeocodeCoordinates(
+  latitude: number,
+  longitude: number,
+  signal?: AbortSignal,
+): Promise<ReverseGeocodedLocation> {
+  const url = new URL("https://nominatim.openstreetmap.org/reverse");
+  url.search = new URLSearchParams({
+    format: "jsonv2",
+    lat: String(latitude),
+    lon: String(longitude),
+    zoom: "14",
+    addressdetails: "1",
+    "accept-language": "en",
+  }).toString();
+
+  let response: Response;
+  try {
+    response = await fetch(url, { signal, headers: { Accept: "application/json" } });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new Error("locationServiceError");
+  }
+  if (!response.ok) throw new Error("locationServiceError");
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error("locationServiceError");
+  }
+  if (!isRecord(payload) || !isRecord(payload.address)) throw new Error("locationServiceError");
+
+  const address = payload.address;
+  const village = addressPart(address, ["village", "town", "suburb", "city", "county"]);
+  const state = addressPart(address, ["state", "province", "region"]);
+  if (!village || !state) throw new Error("locationServiceError");
+  const district = addressPart(address, ["state_district", "district", "county", "city_district"]) ?? village;
+
+  const country = addressPart(address, ["country"]) ?? "";
+  const countryCode = addressPart(address, ["country_code"])?.toUpperCase() ?? null;
+  return {
+    village,
+    district,
+    state,
+    weatherLocation: {
+      id: `${latitude},${longitude}`,
+      name: village,
+      admin1: state,
+      admin2: district,
+      country,
+      countryCode,
+      latitude,
+      longitude,
+    },
+  };
 }
 
 export async function searchWeatherLocations(query: string, signal?: AbortSignal, countryCodeFilter?: string): Promise<WeatherLocation[]> {
