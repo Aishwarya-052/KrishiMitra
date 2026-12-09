@@ -10,6 +10,7 @@
     "start": "node server.mjs"
   },
   "dependencies": {
+    "@google/genai": "^3.8.0",
     "@vitejs/plugin-react": "^5.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -22,4 +23,3 @@
     "@types/react-dom": "^19.3.0"
   }
 }
-

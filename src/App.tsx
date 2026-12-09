@@ -16,6 +16,8 @@ import {
 } from "./mandiService";
 import GovtSchemesFinder from "./GovtSchemesFinder";
 import SmartIrrigationScheduler from "./SmartIrrigationScheduler";
+import KrishiAssistant from "./KrishiAssistant";
+import { speakText } from "./speech";
 
 type Screen = "dashboard" | "weather" | "mandi" | "profit" | "smartFarm" | "irrigation" | "soil" | "crops" | "rotation" | "cropDoctor" | "schemes" | "advisory" | "settings";
 type Language = "en" | "kn" | "hi" | "te" | "ta" | "mr";
@@ -2327,6 +2329,8 @@ function App() {
         <footer className="page-footer"><span>© 2026 KrishiMitra</span><span>{t("dashboardWeatherNote")}</span></footer>
       </main>
 
+      <KrishiAssistant language={language} />
+
       <nav className="mobile-nav" aria-label="Mobile navigation">
         {navItems.slice(0, 4).map((item) => (
           <button key={item.id} className={screen === item.id ? "selected" : ""} onClick={() => navigate(item.id)}>
@@ -2374,16 +2378,15 @@ function SpeakButton({ textToSpeak, language, t }: PageProps & { textToSpeak: st
 
     setFailed(false);
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(textToSpeak);
-    utterance.lang = localeForLanguage(language);
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = (event) => {
-      setSpeaking(false);
-      if (event.error !== "canceled" && event.error !== "interrupted") setFailed(true);
-    };
     setSpeaking(true);
     try {
-      window.speechSynthesis.speak(utterance);
+      speakText(textToSpeak, localeForLanguage(language), {
+        onEnd: () => setSpeaking(false),
+        onError: (event) => {
+          setSpeaking(false);
+          if (event.error !== "canceled" && event.error !== "interrupted") setFailed(true);
+        },
+      });
     } catch (error) {
       console.error("Could not start browser speech synthesis.", error);
       setSpeaking(false);

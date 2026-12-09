@@ -26,7 +26,7 @@ A responsive React + TypeScript farming companion prototype. The interface inclu
 
 4. Open the local URL printed by Vite (normally `http://localhost:5173`).
 
-For live mandi prices, create a root `.env` file from `.env.example`, replace the placeholder with your data.gov.in API key, and restart Vite. The key is read by the server-side Vite middleware; do not put it in frontend code or commit `.env`.
+For live mandi prices and KrishiMitra AI, create a root `.env.local` file with `DATA_GOV_IN_API_KEY` and `GEMINI_API_KEY` values from `.env.example`, then restart Vite. Gemini calls are made only from the server-side `/api/assistant` route; never put the key in frontend code or commit `.env.local`. For Vercel, add `GEMINI_API_KEY` under Project Settings → Environment Variables for each required environment, then redeploy.
 
 For a production build, run `npm run build`. To serve that build locally, run `node server.mjs` (or `npm run preview`).
 
@@ -37,6 +37,7 @@ For a production build, run `npm run build`. To serve that build locally, run `n
 - Switch between **EN**, **ಕನ್ನಡ**, and **हिंदी** from the top bar or Settings. Hindi is applied to key navigation, weather, Smart Farm, and profit-calculator labels and guidance; legacy screens without Hindi copy fall back to English.
 - Open Settings, fill in the farmer profile, and save it. The details persist in this browser using localStorage; use **Clear saved profile** to remove them.
 - Try the sample questions in Advisory Chat. Replies are intentionally static demo guidance, not a live expert or AI service.
+- Use the floating **ಕೃಷಿಮಿತ್ರ AI ಕೇಳಿ** button to ask farming questions by typing or Kannada voice. The assistant streams concise Kannada responses and reads them aloud; browser speech recognition and Kannada voices depend on the device/browser.
 - Mandi prices are fetched through the server-side data.gov.in API integration. The Mandi screen compares reported prices and shows a **Smart sell or wait** guide for the selected crop. The guide uses historical reported modal prices only, requires at least three reported dates to infer a direction, and never predicts or guarantees future prices. Soil readings and crop suggestions remain demo data.
 - On the Mandi screen, select a crop to see the latest and previous reported average prices, percentage change, recent reported-price history, and a cautious recommendation when enough history is available. If fewer than three reported dates are returned, the screen explains that the history is insufficient.
 - Open **Profit calculator**, choose a crop, and enter cultivated area, expected yield per acre, selling price, and estimated costs. Results update as you type; the calculator uses only your entries and labels the figures as estimates.

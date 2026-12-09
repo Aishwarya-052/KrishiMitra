@@ -3,20 +3,24 @@ import { readFile, stat } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { handleMandiRequest } from "./server/mandiService.mjs";
+import { handleAssistantRequest } from "./server/assistantService.mjs";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const distDirectory = resolve(root, "dist");
 
 async function loadEnvironment() {
-  try {
-    const contents = await readFile(join(root, ".env"), "utf8");
-    for (const line of contents.split(/\r?\n/)) {
-      const match = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);
-      if (!match || match[1] in process.env) continue;
-      process.env[match[1]] = match[2].replace(/^(['"])(.*)\1$/, "$2");
+  const inheritedKeys = new Set(Object.keys(process.env));
+  for (const filename of [".env", ".env.local"]) {
+    try {
+      const contents = await readFile(join(root, filename), "utf8");
+      for (const line of contents.split(/\r?\n/)) {
+        const match = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);
+        if (!match || inheritedKeys.has(match[1])) continue;
+        process.env[match[1]] = match[2].replace(/^(['"])(.*)\1$/, "$2");
+      }
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
     }
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
   }
 }
 
@@ -31,6 +35,29 @@ const contentTypes = {
 
 const server = createServer(async (request, response) => {
   const requestUrl = new URL(request.url ?? "/", "http://localhost");
+  if (requestUrl.pathname === "/api/assistant") {
+    try {
+      const chunks = [];
+      for await (const chunk of request) chunks.push(Buffer.from(chunk));
+      const apiResponse = await handleAssistantRequest(new Request(requestUrl, {
+        method: request.method,
+        headers: { "Content-Type": request.headers["content-type"] ?? "application/json" },
+        body: request.method === "POST" ? Buffer.concat(chunks).toString("utf8") : undefined,
+      }), process.env.GEMINI_API_KEY);
+      response.writeHead(apiResponse.status, Object.fromEntries(apiResponse.headers));
+      if (!apiResponse.body) {
+        response.end();
+        return;
+      }
+      for await (const chunk of apiResponse.body) response.write(chunk);
+      response.end();
+    } catch (error) {
+      console.error("Could not handle KrishiMitra AI request.", error);
+      response.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+      response.end(JSON.stringify({ error: "internal_server_error" }));
+    }
+    return;
+  }
   if (requestUrl.pathname === "/api/mandi") {
     try {
       const apiResponse = await handleMandiRequest(
