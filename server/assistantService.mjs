@@ -34,7 +34,7 @@ export async function handleAssistantRequest(request, apiKey) {
       try {
         const ai = new GoogleGenAI({ apiKey });
         const response = await ai.models.generateContentStream({
-          model: "gemini-2.5-flash",
+          model: "gemini-3.5-flash-lite",
           contents: messages.map(({ role, text }) => ({
             role: role === "assistant" ? "model" : "user",
             parts: [{ text }],
