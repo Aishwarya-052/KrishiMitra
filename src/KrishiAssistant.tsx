@@ -6,6 +6,32 @@ type FollowUpTopic = "weather" | "inputs" | "pests" | "market" | "general";
 type Message = { id: number; role: "user" | "assistant"; text: string; followUpTopic?: FollowUpTopic };
 type PreparedImage = { preview: string; data: string; mimeType: "image/jpeg" };
 type CameraFacingMode = "environment" | "user";
+export type AssistantWeatherContext = {
+  location: string;
+  temperature: number | null;
+  humidity: number | null;
+  rainProbability: number | null;
+  expectedRainMm: number | null;
+  windSpeedKmh: number | null;
+  source: "live" | "cached";
+  updatedAt: string | null;
+};
+export type AssistantMarketRate = {
+  state: string;
+  district: string;
+  market: string;
+  variety: string | null;
+  arrivalDate: string;
+  minPrice: number | null;
+  maxPrice: number | null;
+  modalPrice: number;
+};
+export type AssistantMarketContext = {
+  commodity: string;
+  dataSource: "live" | "cached" | "sample" | "sample-cached";
+  fetchedAt: string;
+  rates: AssistantMarketRate[];
+};
 type RecognitionResult = { isFinal: boolean; 0: { transcript: string } };
 type RecognitionEvent = Event & { results: ArrayLike<RecognitionResult> };
 type RecognitionErrorEvent = Event & { error: string };
@@ -329,9 +355,13 @@ function getFollowUpTopic(text: string): FollowUpTopic {
 export default function KrishiAssistant({
   language,
   onLanguageChange,
+  weatherContext,
+  marketContext,
 }: {
   language: Language;
   onLanguageChange: (language: Language) => void;
+  weatherContext: AssistantWeatherContext | null;
+  marketContext: AssistantMarketContext | null;
 }) {
   const [assistantLanguage, setAssistantLanguage] = useState(language);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
@@ -707,6 +737,7 @@ export default function KrishiAssistant({
         body: JSON.stringify({
           messages: history,
           language: assistantLanguage,
+          context: { weather: weatherContext, market: marketContext },
           ...(imageToSend ? { image: { data: imageToSend.data, mimeType: imageToSend.mimeType } } : {}),
         }),
       });

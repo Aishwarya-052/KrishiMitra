@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "KrishiMitra (ಕೃಷಿಮಿತ್ರ)",
+  "short_name": "KrishiMitra",
+  "description": "Practical farming guidance, weather, schemes, and crop tools for Indian farmers.",
+  "lang": "en-IN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f7f0",
+  "theme_color": "#183d2d",
+  "icons": [
+    {
+      "src": "/icons/krishimitra-192.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/krishimitra-512.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

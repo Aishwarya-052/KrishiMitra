@@ -1,8 +1,87 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { loadEnv, defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { handleMandiRequest } from "./server/mandiService.mjs";
 import { handleAssistantRequest } from "./server/assistantService.mjs";
 import { handleTtsRequest } from "./server/ttsService.mjs";
+
+const pwaStaticFiles = [
+  "manifest.webmanifest",
+  "icons/krishimitra-192.svg",
+  "icons/krishimitra-512.svg",
+];
+
+function pwaPlugin() {
+  return {
+    name: "krishimitra-pwa",
+    apply: "build" as const,
+    generateBundle(_options: unknown, bundle: Record<string, { type: string; code?: string; source?: string | Uint8Array }>) {
+      const bundledAssets = Object.keys(bundle)
+        .filter((fileName) => /\.(?:css|html|js|svg|png|webp|woff2?|ttf)$/iu.test(fileName))
+        .sort();
+      const precacheUrls = [...new Set([
+        "/index.html",
+        ...pwaStaticFiles.map((fileName) => `/${fileName}`),
+        ...bundledAssets.map((fileName) => `/${fileName}`),
+      ])];
+      const revision = createHash("sha256");
+      for (const fileName of bundledAssets) {
+        const output = bundle[fileName];
+        revision.update(fileName);
+        revision.update(output.type === "chunk" ? output.code ?? "" : output.source ?? "");
+      }
+      for (const fileName of pwaStaticFiles) {
+        revision.update(fileName);
+        revision.update(readFileSync(resolve(process.cwd(), "public", fileName)));
+      }
+      const cacheName = `krishimitra-static-${revision.digest("hex").slice(0, 12)}`;
+      const source = `
+const CACHE_NAME = ${JSON.stringify(cacheName)};
+const PRECACHE_URLS = ${JSON.stringify(precacheUrls)};
+self.addEventListener("install", (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(PRECACHE_URLS);
+    await self.skipWaiting();
+  })());
+});
+self.addEventListener("activate", (event) => {
+  event.waitUntil((async () => {
+    const cacheNames = await caches.keys();
+    await Promise.all(cacheNames
+      .filter((name) => name.startsWith("krishimitra-static-") && name !== CACHE_NAME)
+      .map((name) => caches.delete(name)));
+    await self.clients.claim();
+  })());
+});
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+  if (request.mode === "navigate") {
+    event.respondWith(caches.match("/index.html").then((cached) => cached || fetch(request)));
+    return;
+  }
+  if (!/\\.(?:css|html|js|svg|png|webp|woff2?|ttf|webmanifest)$/iu.test(url.pathname)) return;
+  event.respondWith((async () => {
+    const cached = await caches.match(request);
+    if (cached) return cached;
+    const response = await fetch(request);
+    if (response.ok) {
+      const cache = await caches.open(CACHE_NAME);
+      await cache.put(request, response.clone());
+    }
+    return response;
+  })());
+});
+`;
+      this.emitFile({ type: "asset", fileName: "sw.js", source });
+    },
+  };
+}
 
 function apiPlugin(apiKey: string | undefined, geminiApiKey: string | undefined) {
   async function handle(request: import("node:http").IncomingMessage, response: import("node:http").ServerResponse, next: () => void) {
@@ -80,6 +159,6 @@ export default defineConfig(({ mode }) => {
   const apiKey = process.env.DATA_GOV_IN_API_KEY || env.DATA_GOV_IN_API_KEY;
   const geminiApiKey = process.env.GEMINI_API_KEY || env.GEMINI_API_KEY;
   return {
-    plugins: [react(), apiPlugin(apiKey, geminiApiKey)],
+    plugins: [react(), pwaPlugin(), apiPlugin(apiKey, geminiApiKey)],
   };
 });

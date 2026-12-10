@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   fetchWeatherForecast,
   reverseGeocodeCoordinates,
@@ -16,11 +16,23 @@ import {
 } from "./mandiService";
 import GovtSchemesFinder from "./GovtSchemesFinder";
 import SmartIrrigationScheduler from "./SmartIrrigationScheduler";
-import KrishiAssistant from "./KrishiAssistant";
+import KrishiAssistant, { type AssistantMarketContext, type AssistantWeatherContext } from "./KrishiAssistant";
 import { speakText } from "./speech";
 
 type Screen = "dashboard" | "weather" | "mandi" | "profit" | "smartFarm" | "irrigation" | "soil" | "crops" | "rotation" | "cropDoctor" | "schemes" | "advisory" | "settings";
 type Language = "en" | "kn" | "hi" | "te" | "ta" | "mr";
+type DeferredInstallPrompt = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+};
+const installPromptCopy: Record<Language, { title: string; description: string; action: string }> = {
+  en: { title: "Install App", description: "Keep farming tools ready offline.", action: "Install" },
+  kn: { title: "ಆ್ಯಪ್ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ", description: "ಕೃಷಿ ಸಾಧನಗಳನ್ನು ಆಫ್‌ಲೈನ್‌ನಲ್ಲೂ ಬಳಸಿ.", action: "ಇನ್‌ಸ್ಟಾಲ್" },
+  hi: { title: "ऐप इंस्टॉल करें", description: "खेती के ज़रूरी टूल ऑफ़लाइन भी इस्तेमाल करें।", action: "इंस्टॉल" },
+  te: { title: "యాప్‌ను ఇన్‌స్టాల్ చేయండి", description: "వ్యవసాయ సాధనాలను ఆఫ్‌లైన్‌లోనూ ఉపయోగించండి.", action: "ఇన్‌స్టాల్" },
+  ta: { title: "செயலியை நிறுவுங்கள்", description: "விவசாயக் கருவிகளை இணையமின்றியும் பயன்படுத்துங்கள்.", action: "நிறுவு" },
+  mr: { title: "अॅप इन्स्टॉल करा", description: "शेतीची साधने ऑफलाइनही वापरा.", action: "इन्स्टॉल" },
+};
 const stateLanguageMap: Record<string, Language> = {
   karnataka: "kn",
   ka: "kn",
@@ -2152,6 +2164,7 @@ function App() {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatInput, setChatInput] = useState("");
   const [mobileMore, setMobileMore] = useState(false);
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<DeferredInstallPrompt | null>(null);
   const [weatherForecast, setWeatherForecast] = useState<WeatherForecast | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [weatherError, setWeatherError] = useState("");
@@ -2190,6 +2203,18 @@ function App() {
       setNotice(t("languageSaveError"));
     }
   };
+  const installKrishiMitra = async () => {
+    const prompt = deferredInstallPrompt;
+    if (!prompt) return;
+    try {
+      await prompt.prompt();
+      await prompt.userChoice;
+    } catch (error) {
+      console.error("Could not open the KrishiMitra install prompt.", error);
+    } finally {
+      setDeferredInstallPrompt(null);
+    }
+  };
   const applyLocationLanguage = useCallback((stateName: string | null, locationKey: string, locationName: string) => {
     resetManualLanguageOverrideForLocation(locationKey);
     if (manualLanguageOverride.current) return;
@@ -2207,6 +2232,21 @@ function App() {
     return () => {
       window.removeEventListener("online", updateConnection);
       window.removeEventListener("offline", updateConnection);
+    };
+  }, []);
+
+  useEffect(() => {
+    const captureInstallPrompt = (event: Event) => {
+      if (!window.matchMedia("(max-width: 760px)").matches) return;
+      event.preventDefault();
+      setDeferredInstallPrompt(event as DeferredInstallPrompt);
+    };
+    const clearInstallPrompt = () => setDeferredInstallPrompt(null);
+    window.addEventListener("beforeinstallprompt", captureInstallPrompt);
+    window.addEventListener("appinstalled", clearInstallPrompt);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", captureInstallPrompt);
+      window.removeEventListener("appinstalled", clearInstallPrompt);
     };
   }, []);
 
@@ -2472,6 +2512,45 @@ function App() {
     setChatInput("");
   }
 
+  const assistantWeatherContext = useMemo<AssistantWeatherContext | null>(() => {
+    if (!weatherForecast || !weatherLocation) return null;
+    return {
+      location: [weatherLocation.name, weatherLocation.admin1, weatherLocation.country].filter(Boolean).join(", "),
+      temperature: weatherForecast.current.temperature,
+      humidity: weatherForecast.current.relativeHumidity,
+      rainProbability: weatherForecast.daily[0]?.precipitationProbability ?? null,
+      expectedRainMm: weatherForecast.daily[0]?.precipitation ?? null,
+      windSpeedKmh: weatherForecast.current.windSpeed,
+      source: weatherCacheUsed ? "cached" : "live",
+      updatedAt: weatherUpdatedAt?.toISOString() ?? null,
+    };
+  }, [weatherForecast, weatherLocation, weatherCacheUsed, weatherUpdatedAt]);
+
+  const assistantMarketContext = useMemo<AssistantMarketContext | null>(() => {
+    if (!mandiSnapshot) return null;
+    const rates = mandiSnapshot.records
+      .filter((record): record is MandiRecord & { modalPrice: number } => record.modalPrice !== null)
+      .sort((left, right) => right.arrivalDate.localeCompare(left.arrivalDate))
+      .slice(0, 6)
+      .map(({ state, district, market, variety, arrivalDate, minPrice, maxPrice, modalPrice }) => ({
+        state,
+        district,
+        market,
+        variety,
+        arrivalDate,
+        minPrice,
+        maxPrice,
+        modalPrice,
+      }));
+    if (!rates.length) return null;
+    return {
+      commodity: mandiSnapshot.commodity,
+      dataSource: mandiSnapshot.dataSource,
+      fetchedAt: mandiSnapshot.fetchedAt,
+      rates,
+    };
+  }, [mandiSnapshot]);
+
   const headerTitle = t(navItems.find((item) => item.id === screen)?.key ?? "dashboard");
 
   return (
@@ -2549,7 +2628,12 @@ function App() {
         <footer className="page-footer"><span>© 2026 KrishiMitra</span><span>{t("dashboardWeatherNote")}</span></footer>
       </main>
 
-      <KrishiAssistant language={language} onLanguageChange={selectLanguageManually} />
+      <KrishiAssistant
+        language={language}
+        onLanguageChange={selectLanguageManually}
+        weatherContext={assistantWeatherContext}
+        marketContext={assistantMarketContext}
+      />
 
       <nav className="mobile-nav" aria-label="Mobile navigation">
         {navItems.slice(0, 4).map((item) => (
@@ -2564,6 +2648,17 @@ function App() {
           {navItems.slice(4).map((item) => <button key={item.id} onClick={() => navigate(item.id)}><span>{item.icon}</span>{t(item.key)}</button>)}
         </div>}
       </nav>
+      {deferredInstallPrompt && <aside className="pwa-install-banner" aria-label={installPromptCopy[language].title} role="region">
+        <span className="pwa-install-icon" aria-hidden="true">↓</span>
+        <span className="pwa-install-copy">
+          <strong>{installPromptCopy[language].title}</strong>
+          <small>{installPromptCopy[language].description}</small>
+        </span>
+        <button type="button" className="pwa-install-action" onClick={() => void installKrishiMitra()}>
+          {installPromptCopy[language].action}
+        </button>
+        <button type="button" className="pwa-install-dismiss" onClick={() => setDeferredInstallPrompt(null)} aria-label={t("close")}>×</button>
+      </aside>}
     </div>
   );
 }
