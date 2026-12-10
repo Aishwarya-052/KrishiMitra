@@ -76,9 +76,61 @@ const languageNativeNames: Record<Language, string> = {
   ta: "தமிழ்",
   mr: "मराठी",
 };
+const nativeStateNames: Record<string, string> = {
+  karnataka: "ಕರ್ನಾಟಕ",
+  ka: "ಕರ್ನಾಟಕ",
+  maharashtra: "महाराष्ट्र",
+  mh: "महाराष्ट्र",
+  goa: "गोवा",
+  ga: "गोवा",
+  "tamil nadu": "தமிழ்நாடு",
+  tn: "தமிழ்நாடு",
+  puducherry: "புதுச்சேரி",
+  py: "புதுச்சேரி",
+  telangana: "తెలంగాణ",
+  tg: "తెలంగాణ",
+  ts: "తెలంగాణ",
+  "andhra pradesh": "ఆంధ్రప్రదేశ్",
+  ap: "ఆంధ్రప్రదేశ్",
+  "uttar pradesh": "उत्तर प्रदेश",
+  up: "उत्तर प्रदेश",
+  "madhya pradesh": "मध्य प्रदेश",
+  mp: "मध्य प्रदेश",
+  bihar: "बिहार",
+  br: "बिहार",
+  rajasthan: "राजस्थान",
+  rj: "राजस्थान",
+  haryana: "हरियाणा",
+  hr: "हरियाणा",
+  delhi: "दिल्ली",
+  dl: "दिल्ली",
+  "national capital territory of delhi": "दिल्ली",
+  "nct of delhi": "दिल्ली",
+  chhattisgarh: "छत्तीसगढ़",
+  ct: "छत्तीसगढ़",
+  cg: "छत्तीसगढ़",
+  jharkhand: "झारखंड",
+  jh: "झारखंड",
+  uttarakhand: "उत्तराखंड",
+  uk: "उत्तराखंड",
+  ut: "उत्तराखंड",
+  "himachal pradesh": "हिमाचल प्रदेश",
+  hp: "हिमाचल प्रदेश",
+  punjab: "ਪੰਜਾਬ",
+  pb: "ਪੰਜਾਬ",
+  "jammu and kashmir": "जम्मू और कश्मीर",
+  jk: "जम्मू और कश्मीर",
+  ladakh: "लद्दाख",
+  la: "लद्दाख",
+};
 
 function languageForIndianState(stateName: string | null): Language {
   return stateName ? stateLanguageMap[stateName.trim().toLowerCase().replace(/^in-/u, "")] ?? "en" : "en";
+}
+
+function nativeStateName(stateName: string) {
+  const normalized = stateName.trim().toLowerCase().replace(/^in-/u, "");
+  return nativeStateNames[normalized] ?? stateName;
 }
 
 type LocalizedCopy<T> = Partial<Record<Language, T>> & { en: T };
@@ -117,6 +169,16 @@ const WEATHER_CACHE_KEY = "krishimitra-weather-cache";
 const MANDI_CACHE_KEY = "krishimitra-mandi-cache";
 const CROP_DOCTOR_CACHE_KEY = "krishimitra-crop-doctor-cache";
 const FARM_EXPENSE_LEDGER_KEY = "krishimitra-farm-expense-ledger";
+const DEFAULT_WEATHER_LOCATION: WeatherLocation = {
+  id: "12.9716,77.5946",
+  name: "Bengaluru",
+  admin1: "Karnataka",
+  admin2: "Bengaluru Urban",
+  country: "India",
+  countryCode: "IN",
+  latitude: 12.9716,
+  longitude: 77.5946,
+};
 const initialProfitInputs: ProfitInputs = {
   crop: "",
   area: "",
@@ -133,6 +195,7 @@ const initialProfitInputs: ProfitInputs = {
 const text = {
   en: {
     dashboard: "Dashboard", weather: "Weather", mandi: "Mandi prices", profit: "Profit calculator", smartFarm: "Smart Farm", irrigationPlanner: "Irrigation planner", soil: "Soil profile",
+    navMain: "Main", navFarmPlanners: "Farm planners", navCropSupport: "Crop Doctor & schemes",
     cropDoctor: "Crop Doctor", schemes: "Schemes & Subsidies",
     crops: "Crop suggestions", cropRotation: "Crop rotation planner", advisory: "Advisory chat", settings: "Settings",
     greeting: "Good morning", welcome: "Your farm, one step ahead.", demo: "DEMO DATA",
@@ -396,6 +459,7 @@ const text = {
   },
   kn: {
     dashboard: "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್", weather: "ಹವಾಮಾನ", mandi: "ಮಾರುಕಟ್ಟೆ ದರ", profit: "ಲಾಭದ ಲೆಕ್ಕಾಚಾರ", smartFarm: "ಸ್ಮಾರ್ಟ್ ಕೃಷಿ", irrigationPlanner: "ನೀರಾವರಿ ಯೋಜಕ", soil: "ಮಣ್ಣಿನ ವಿವರ",
+    navMain: "ಮುಖ್ಯ", navFarmPlanners: "ಕೃಷಿ ಯೋಜನೆ", navCropSupport: "ಬೆಳೆ ವೈದ್ಯ ಮತ್ತು ಯೋಜನೆಗಳು",
     cropDoctor: "ಬೆಳೆ ವೈದ್ಯ", schemes: "ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು",
     crops: "ಬೆಳೆ ಸಲಹೆಗಳು", cropRotation: "ಬೆಳೆ ಪರಿವರ್ತನೆ ಯೋಜಕ", advisory: "ಸಲಹೆ ಚಾಟ್", settings: "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
     greeting: "ಶುಭೋದಯ", welcome: "ನಿಮ್ಮ ಕೃಷಿ, ಒಂದು ಹೆಜ್ಜೆ ಮುಂದೆ.", demo: "ಡೆಮೋ ಮಾಹಿತಿ",
@@ -675,6 +739,12 @@ const navItems: { id: Screen; icon: string; key: keyof typeof text.en }[] = [
   { id: "settings", icon: "⚙", key: "settings" },
 ];
 
+const navigationSections: { key: keyof typeof text.en; itemIds: Screen[] }[] = [
+  { key: "navMain", itemIds: ["dashboard", "weather", "mandi", "settings"] },
+  { key: "navFarmPlanners", itemIds: ["profit", "smartFarm", "irrigation", "soil", "crops", "rotation"] },
+  { key: "navCropSupport", itemIds: ["cropDoctor", "schemes", "advisory"] },
+];
+
 function readSavedWeatherLocation(): WeatherLocation | null {
   try {
     const saved = localStorage.getItem(WEATHER_LOCATION_KEY);
@@ -830,6 +900,7 @@ function cacheMandiPrices(records: MandiRecord[]): CachedMandiPrices {
 
 const hindiText: Partial<Record<keyof typeof text.en, string>> = {
   dashboard: "डैशबोर्ड", weather: "मौसम", mandi: "मंडी भाव", profit: "लाभ कैलकुलेटर",
+  navMain: "मुख्य", navFarmPlanners: "कृषि योजनाएँ", navCropSupport: "फसल डॉक्टर और योजनाएँ",
   smartFarm: "स्मार्ट कृषि", irrigationPlanner: "सिंचाई योजना", soil: "मिट्टी प्रोफ़ाइल",
   cropDoctor: "फसल डॉक्टर", schemes: "सरकारी योजनाएँ", crops: "फसल सुझाव", cropRotation: "फसल चक्र योजनाकार",
   advisory: "कृषि सलाह", settings: "सेटिंग्स",
@@ -987,6 +1058,7 @@ type CompleteAppTranslations = Record<AppTranslationKey, string>;
 
 const teluguText: CompleteAppTranslations = {
   dashboard: "డాష్‌బోర్డ్", weather: "వాతావరణం", mandi: "మార్కెట్ ధరలు", profit: "లాభాల లెక్కింపు",
+  navMain: "ప్రధానం", navFarmPlanners: "వ్యవసాయ ప్రణాళికలు", navCropSupport: "పంట వైద్యుడు మరియు పథకాలు",
   smartFarm: "స్మార్ట్ వ్యవసాయం", irrigationPlanner: "నీటిపారుదల ప్రణాళిక", soil: "నేల వివరాలు",
   cropDoctor: "పంట వైద్యుడు", schemes: "పథకాలు మరియు సబ్సిడీలు", crops: "పంట సూచనలు",
   cropRotation: "పంట మార్పిడి ప్రణాళిక", advisory: "వ్యవసాయ సలహా", settings: "సెట్టింగ్‌లు",
@@ -1271,6 +1343,7 @@ const teluguText: CompleteAppTranslations = {
 
 const tamilText: CompleteAppTranslations = {
   dashboard: "முகப்புப் பலகை", weather: "வானிலை", mandi: "சந்தை விலைகள்", profit: "லாபக் கணக்கீடு",
+  navMain: "முக்கியம்", navFarmPlanners: "பண்ணைத் திட்டங்கள்", navCropSupport: "பயிர் மருத்துவர் மற்றும் திட்டங்கள்",
   smartFarm: "ஸ்மார்ட் விவசாயம்", irrigationPlanner: "நீர்ப்பாசனத் திட்டம்", soil: "மண் விவரம்",
   cropDoctor: "பயிர் மருத்துவர்", schemes: "திட்டங்கள் மற்றும் மானியங்கள்", crops: "பயிர் பரிந்துரைகள்",
   cropRotation: "பயிர் சுழற்சி திட்டம்", advisory: "விவசாய ஆலோசனை", settings: "அமைப்புகள்",
@@ -1567,6 +1640,7 @@ const tamilText: CompleteAppTranslations = {
 
 const marathiText: CompleteAppTranslations = {
   dashboard: "डॅशबोर्ड", weather: "हवामान", mandi: "बाजारभाव", profit: "नफा गणक",
+  navMain: "मुख्य", navFarmPlanners: "शेती नियोजन", navCropSupport: "पीक डॉक्टर आणि योजना",
   smartFarm: "स्मार्ट शेती", irrigationPlanner: "सिंचन नियोजन", soil: "मातीची माहिती",
   cropDoctor: "पीक डॉक्टर", schemes: "योजना आणि अनुदाने", crops: "पीक सूचना",
   cropRotation: "पीक फेरपालट नियोजक", advisory: "शेतीविषयक सल्ला", settings: "सेटिंग्ज",
@@ -2059,6 +2133,7 @@ function App() {
   const [language, setLanguage] = useState<Language>(savedLanguagePreference.language);
   const manualLanguageOverride = useRef(savedLanguagePreference.manualOverride);
   const initialLanguageController = useRef<AbortController | null>(null);
+  const skipAutomaticWeatherDetection = useRef(false);
   const selectedLanguageLocationKey = useRef<string | null>(weatherLocation?.id ?? null);
   const lastAutoLanguageLocationKey = useRef<string | null>(null);
   const [autoLanguageNotice, setAutoLanguageNotice] = useState<{ language: Language; state: string } | null>(null);
@@ -2103,8 +2178,6 @@ function App() {
     }
   }, []);
   const selectLanguageManually = (nextLanguage: Language) => {
-    initialLanguageController.current?.abort();
-    initialLanguageController.current = null;
     manualLanguageOverride.current = true;
     setLanguage(nextLanguage);
     setAutoLanguageNotice(null);
@@ -2123,7 +2196,7 @@ function App() {
     if (lastAutoLanguageLocationKey.current === locationKey) return;
     const nextLanguage = languageForIndianState(stateName);
     setLanguage(nextLanguage);
-    setAutoLanguageNotice({ language: nextLanguage, state: locationName });
+    setAutoLanguageNotice({ language: nextLanguage, state: stateName ?? locationName });
     lastAutoLanguageLocationKey.current = locationKey;
   }, [resetManualLanguageOverrideForLocation]);
 
@@ -2144,18 +2217,36 @@ function App() {
   }, [weatherLocation, applyLocationLanguage]);
 
   useEffect(() => {
-    if (weatherLocation || manualLanguageOverride.current) return;
+    if (weatherLocation || skipAutomaticWeatherDetection.current) return;
 
     const controller = new AbortController();
     initialLanguageController.current = controller;
     let active = true;
+
+    function applyDetectedWeatherLocation(location: WeatherLocation) {
+      if (!active || controller.signal.aborted) return;
+      if (manualLanguageOverride.current) {
+        selectedLanguageLocationKey.current = location.id;
+        try {
+          localStorage.setItem(MANUAL_LANGUAGE_LOCATION_KEY, location.id);
+        } catch (error) {
+          console.error("Could not associate the manual language preference with the detected location.", error);
+        }
+      }
+      setWeatherLocation(location);
+      try {
+        localStorage.setItem(WEATHER_LOCATION_KEY, JSON.stringify(location));
+      } catch (error) {
+        console.error("Could not save the detected weather location.", error);
+      }
+    }
 
     function applyDetectedLanguage(stateName: string | null, countryCode: string | null, label: string) {
       if (!active || controller.signal.aborted || manualLanguageOverride.current) return;
       const state = countryCode && countryCode.toUpperCase() !== "IN" ? null : stateName;
       const nextLanguage = languageForIndianState(state);
       setLanguage(nextLanguage);
-      setAutoLanguageNotice({ language: nextLanguage, state: label });
+      setAutoLanguageNotice({ language: nextLanguage, state: state ?? label });
     }
 
     async function detectByIp() {
@@ -2169,8 +2260,24 @@ function App() {
         ? payload.region.trim()
         : typeof payload.region_code === "string" ? payload.region_code.trim() : "";
       const countryName = typeof payload.country_name === "string" ? payload.country_name.trim() : "";
+      const city = typeof payload.city === "string" ? payload.city.trim() : "";
+      const latitude = typeof payload.latitude === "number" ? payload.latitude : null;
+      const longitude = typeof payload.longitude === "number" ? payload.longitude : null;
       if (!countryCode) throw new Error("IP geolocation did not provide a country code.");
+      if (latitude === null || longitude === null || !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+        throw new Error("IP geolocation did not provide valid coordinates.");
+      }
       applyDetectedLanguage(countryCode === "IN" ? region || null : null, countryCode, region || countryName || countryCode);
+      applyDetectedWeatherLocation({
+        id: `${latitude},${longitude}`,
+        name: city || region || countryName || countryCode,
+        admin1: region || null,
+        admin2: null,
+        country: countryName || countryCode,
+        countryCode,
+        latitude,
+        longitude,
+      });
     }
 
     async function detectByGps() {
@@ -2192,18 +2299,21 @@ function App() {
         controller.signal,
       );
       applyDetectedLanguage(place.state, place.weatherLocation.countryCode, place.state);
+      applyDetectedWeatherLocation(place.weatherLocation);
     }
 
     async function detectInitialLanguage() {
       try {
         await detectByGps();
       } catch (gpsError) {
-        if (!active || controller.signal.aborted || manualLanguageOverride.current) return;
+        if (!active || controller.signal.aborted) return;
         try {
           await detectByIp();
         } catch (ipError) {
           if (controller.signal.aborted) return;
           console.error("Could not detect a location for the initial app language.", { gpsError, ipError });
+          applyDetectedLanguage("Karnataka", "IN", "Karnataka");
+          applyDetectedWeatherLocation(DEFAULT_WEATHER_LOCATION);
         }
       }
     }
@@ -2281,6 +2391,7 @@ function App() {
   }
 
   function chooseWeatherLocation(location: WeatherLocation) {
+    skipAutomaticWeatherDetection.current = false;
     resetManualLanguageOverrideForLocation(location.id);
     setWeatherForecast(null);
     setWeatherUpdatedAt(null);
@@ -2294,6 +2405,7 @@ function App() {
   }
 
   function clearWeatherLocation() {
+    skipAutomaticWeatherDetection.current = true;
     resetManualLanguageOverrideForLocation(null);
     setWeatherLocation(null);
     setWeatherForecast(null);
@@ -2369,13 +2481,19 @@ function App() {
           <span className="brand-mark">K<span>✳</span></span>
           <span><strong>KrishiMitra</strong><small>GROW WITH CONFIDENCE</small></span>
         </button>
-        <div className="side-label">{t("yourFarm")}</div>
         <nav className="side-nav" aria-label="Main navigation">
-          {navItems.map((item) => (
-            <button key={item.id} className={`nav-item ${screen === item.id ? "active" : ""}`} onClick={() => navigate(item.id)}>
-              <span className="nav-icon">{item.icon}</span><span>{t(item.key)}</span>
-              {screen === item.id && <span className="active-dot" />}
-            </button>
+          {navigationSections.map((section) => (
+            <section className="side-nav-section" key={section.key} aria-labelledby={`side-nav-${section.key}`}>
+              <h2 className="side-nav-heading" id={`side-nav-${section.key}`}>{t(section.key)}</h2>
+              <div className="side-nav-items">
+                {navItems.filter((item) => section.itemIds.includes(item.id)).map((item) => (
+                  <button key={item.id} className={`nav-item ${screen === item.id ? "active" : ""}`} onClick={() => navigate(item.id)}>
+                    <span className="nav-icon">{item.icon}</span><span>{t(item.key)}</span>
+                    {screen === item.id && <span className="active-dot" />}
+                  </button>
+                ))}
+              </div>
+            </section>
           ))}
         </nav>
         <div className="sidebar-bottom">
@@ -2408,7 +2526,7 @@ function App() {
 
         <div className="page-content">
           {autoLanguageNotice && <div className="language-auto-notice" role="status">
-            <span>{t("languageAutoSetMessage").replace("{language}", languageNativeNames[autoLanguageNotice.language]).replace("{state}", autoLanguageNotice.state)}</span>
+            <span>{t("languageAutoSetMessage").replace("{language}", languageNativeNames[autoLanguageNotice.language]).replace("{state}", nativeStateName(autoLanguageNotice.state))}</span>
             <button type="button" onClick={() => selectLanguageManually("en")}>{t("switchToEnglish")}</button>
             <button type="button" className="language-auto-dismiss" onClick={() => setAutoLanguageNotice(null)} aria-label={t("close")}>×</button>
           </div>}
