@@ -50,28 +50,28 @@ const server = createServer(async (request, response) => {
         response.end();
         return;
       }
-      if (requestUrl.pathname === "/api/tts") {
-        try {
-          const chunks = [];
-          for await (const chunk of request) chunks.push(Buffer.from(chunk));
-          const apiResponse = await handleTtsRequest(new Request(requestUrl, {
-            method: request.method,
-            headers: { "Content-Type": request.headers["content-type"] ?? "application/json" },
-            body: request.method === "POST" ? Buffer.concat(chunks).toString("utf8") : undefined,
-          }), process.env.GOOGLE_TTS_API_KEY);
-          response.writeHead(apiResponse.status, Object.fromEntries(apiResponse.headers));
-          response.end(Buffer.from(await apiResponse.arrayBuffer()));
-        } catch (error) {
-          console.error("Could not handle KrishiMitra speech request.", error);
-          response.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
-          response.end(JSON.stringify({ error: "internal_server_error" }));
-        }
-        return;
-      }
       for await (const chunk of apiResponse.body) response.write(chunk);
       response.end();
     } catch (error) {
       console.error("Could not handle KrishiMitra AI request.", error);
+      response.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+      response.end(JSON.stringify({ error: "internal_server_error" }));
+    }
+    return;
+  }
+  if (requestUrl.pathname === "/api/tts") {
+    try {
+      const chunks = [];
+      for await (const chunk of request) chunks.push(Buffer.from(chunk));
+      const apiResponse = await handleTtsRequest(new Request(requestUrl, {
+        method: request.method,
+        headers: { "Content-Type": request.headers["content-type"] ?? "application/json" },
+        body: request.method === "POST" ? Buffer.concat(chunks).toString("utf8") : undefined,
+      }));
+      response.writeHead(apiResponse.status, Object.fromEntries(apiResponse.headers));
+      response.end(Buffer.from(await apiResponse.arrayBuffer()));
+    } catch (error) {
+      console.error("Could not handle KrishiMitra speech request.", error);
       response.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
       response.end(JSON.stringify({ error: "internal_server_error" }));
     }

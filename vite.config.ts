@@ -4,7 +4,7 @@ import { handleMandiRequest } from "./server/mandiService.mjs";
 import { handleAssistantRequest } from "./server/assistantService.mjs";
 import { handleTtsRequest } from "./server/ttsService.mjs";
 
-function apiPlugin(apiKey: string | undefined, geminiApiKey: string | undefined, googleTtsApiKey: string | undefined) {
+function apiPlugin(apiKey: string | undefined, geminiApiKey: string | undefined) {
   async function handle(request: import("node:http").IncomingMessage, response: import("node:http").ServerResponse, next: () => void) {
     if (!request.url) {
       next();
@@ -45,7 +45,7 @@ function apiPlugin(apiKey: string | undefined, geminiApiKey: string | undefined,
           method: request.method,
           headers: { "Content-Type": request.headers["content-type"] ?? "application/json" },
           body,
-        }), googleTtsApiKey);
+        }));
         response.writeHead(apiResponse.status, Object.fromEntries(apiResponse.headers));
         response.end(Buffer.from(await apiResponse.arrayBuffer()));
         return;
@@ -79,8 +79,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const apiKey = process.env.DATA_GOV_IN_API_KEY || env.DATA_GOV_IN_API_KEY;
   const geminiApiKey = process.env.GEMINI_API_KEY || env.GEMINI_API_KEY;
-  const googleTtsApiKey = process.env.GOOGLE_TTS_API_KEY || env.GOOGLE_TTS_API_KEY;
   return {
-    plugins: [react(), apiPlugin(apiKey, geminiApiKey, googleTtsApiKey)],
+    plugins: [react(), apiPlugin(apiKey, geminiApiKey)],
   };
 });

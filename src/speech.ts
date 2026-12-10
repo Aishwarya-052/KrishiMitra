@@ -77,6 +77,16 @@ export function createSpeechPlayer(
           onError();
         } else {
           try {
+            const voices = window.speechSynthesis.getVoices();
+            const languageCode = language.toLowerCase().split("-")[0];
+            const voice = voices.find((candidate) => {
+              const candidateLanguage = candidate.lang.toLowerCase();
+              return candidateLanguage === language.toLowerCase() || candidateLanguage === languageCode;
+            });
+            if (!voice) {
+              onError();
+              return;
+            }
             await new Promise<void>((resolve, reject) => {
               const utterance = new SpeechSynthesisUtterance(text);
               utterance.lang = language;
@@ -85,10 +95,7 @@ export function createSpeechPlayer(
                 if (event.error === "canceled" || event.error === "interrupted") resolve();
                 else reject(new Error(`Browser speech failed: ${event.error}`));
               };
-              const voice = window.speechSynthesis.getVoices().find(
-                (candidate) => candidate.lang.toLowerCase() === language.toLowerCase(),
-              );
-              if (voice) utterance.voice = voice;
+              utterance.voice = voice;
               activeUtterance = utterance;
               window.speechSynthesis.speak(utterance);
             });

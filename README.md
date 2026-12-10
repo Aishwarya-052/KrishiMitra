@@ -26,7 +26,7 @@ A responsive React + TypeScript farming companion prototype. The interface inclu
 
 4. Open the local URL printed by Vite (normally `http://localhost:5173`).
 
-For live mandi prices and KrishiMitra AI, create a root `.env.local` file with `DATA_GOV_IN_API_KEY`, `GEMINI_API_KEY`, and `GOOGLE_TTS_API_KEY` values from `.env.example`, then restart Vite. Enable Google Cloud Text-to-Speech for the key used by `GOOGLE_TTS_API_KEY`; generated voice replies use server-side MP3 synthesis, with browser speech synthesis as a fallback if the service is not configured or available. Gemini and TTS credentials are used only by server-side API routes and must never be put in frontend code or committed. For Vercel, add `GEMINI_API_KEY` and `GOOGLE_TTS_API_KEY` under Project Settings → Environment Variables for each required environment, then redeploy.
+For live mandi prices and KrishiMitra AI, create a root `.env.local` file with `DATA_GOV_IN_API_KEY` and `GEMINI_API_KEY` values from `.env.example`, then restart Vite. Gemini calls are made only from the server-side `/api/assistant` route; never put the key in frontend code or commit `.env.local`. For Vercel, add `GEMINI_API_KEY` under Project Settings → Environment Variables for each required environment, then redeploy. The `/api/tts` route fetches Google Translate MP3 audio and needs no additional key.
 
 For a production build, run `npm run build`. To serve that build locally, run `node server.mjs` (or `npm run preview`).
 

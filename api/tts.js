@@ -15,7 +15,7 @@ export default async function handler(req, res) {
     headers: { "Content-Type": "application/json" },
     body: req.method === "POST" && payload !== undefined ? JSON.stringify(payload) : undefined,
   });
-  const apiResponse = await handleTtsRequest(request, process.env.GOOGLE_TTS_API_KEY);
+  const apiResponse = await handleTtsRequest(request);
   res.writeHead(apiResponse.status, Object.fromEntries(apiResponse.headers));
   res.end(Buffer.from(await apiResponse.arrayBuffer()));
 }
