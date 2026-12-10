@@ -103,7 +103,7 @@ const copy = {
     microphoneError: "Allow microphone access and try again.", voiceOn: "🔊 Voice On", mute: "🔇 Mute",
     listen: "🔊 Listen", stop: "⏹ Stop", language: "AI language",
     quickAskLabel: "Suggested questions", followUpLabel: "Follow-up questions",
-    photoLabel: "Gallery", liveCamera: "Live Camera", galleryUpload: "Gallery Upload",
+    addPhoto: "Add a photo", liveCamera: "Live Camera", galleryUpload: "Upload Photo",
     capturePhoto: "Capture Photo", switchCamera: "Switch Camera", closeCamera: "Close camera",
     cameraStarting: "Starting camera…", cameraNotReady: "Camera is not ready yet. Try again.",
     cameraFallback: "Live camera is unavailable; opening the photo picker.",
@@ -126,7 +126,7 @@ const copy = {
     microphoneError: "ಮೈಕ್ರೊಫೋನ್ ಅನುಮತಿ ನೀಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", voiceOn: "🔊 ಧ್ವನಿ ಆನ್",
     mute: "🔇 ಮ್ಯೂಟ್", listen: "🔊 ಕೇಳಿ", stop: "⏹ ನಿಲ್ಲಿಸಿ", language: "AI ಭಾಷೆ",
     quickAskLabel: "ಸೂಚಿಸಿದ ಪ್ರಶ್ನೆಗಳು", followUpLabel: "ಮುಂದಿನ ಪ್ರಶ್ನೆಗಳು",
-    photoLabel: "ಗ್ಯಾಲರಿ", liveCamera: "ಕ್ಯಾಮೆರಾ", galleryUpload: "ಗ್ಯಾಲರಿ",
+    addPhoto: "ಫೋಟೋ ಸೇರಿಸಿ", liveCamera: "ಲೈವ್ ಕ್ಯಾಮೆರಾ", galleryUpload: "ಫೋಟೋ ಅಪ್‌ಲೋಡ್",
     capturePhoto: "ಫೋಟೋ ತೆಗೆಯಿರಿ", switchCamera: "ಕ್ಯಾಮೆರಾ ಬದಲಿಸಿ", closeCamera: "ಕ್ಯಾಮೆರಾ ಮುಚ್ಚಿ",
     cameraStarting: "ಕ್ಯಾಮೆರಾ ಆರಂಭವಾಗುತ್ತಿದೆ…", cameraNotReady: "ಕ್ಯಾಮೆರಾ ಇನ್ನೂ ಸಿದ್ಧವಾಗಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
     cameraFallback: "ಲೈವ್ ಕ್ಯಾಮೆರಾ ಲಭ್ಯವಿಲ್ಲ. ಫೋಟೋ ಆಯ್ಕೆ ತೆರೆಯಲಾಗುತ್ತಿದೆ.",
@@ -149,7 +149,7 @@ const copy = {
     microphoneError: "माइक्रोफ़ोन की अनुमति दें और फिर कोशिश करें।", voiceOn: "🔊 आवाज़ चालू",
     mute: "🔇 म्यूट", listen: "🔊 सुनें", stop: "⏹ रोकें", language: "AI भाषा",
     quickAskLabel: "सुझाए गए सवाल", followUpLabel: "आगे के सवाल",
-    photoLabel: "गैलरी", liveCamera: "लाइव कैमरा", galleryUpload: "गैलरी",
+    addPhoto: "फ़ोटो जोड़ें", liveCamera: "लाइव कैमरा", galleryUpload: "फ़ोटो अपलोड करें",
     capturePhoto: "तस्वीर लें", switchCamera: "कैमरा बदलें", closeCamera: "कैमरा बंद करें",
     cameraStarting: "कैमरा शुरू हो रहा है…", cameraNotReady: "कैमरा अभी तैयार नहीं है। फिर कोशिश करें।",
     cameraFallback: "लाइव कैमरा उपलब्ध नहीं है; फोटो चुनने का विकल्प खोल रहे हैं।",
@@ -172,7 +172,7 @@ const copy = {
     microphoneError: "మైక్రోఫోన్ అనుమతి ఇచ్చి మళ్లీ ప్రయత్నించండి.", voiceOn: "🔊 వాయిస్ ఆన్",
     mute: "🔇 మ్యూట్", listen: "🔊 వినండి", stop: "⏹ ఆపండి", language: "AI భాష",
     quickAskLabel: "సూచించిన ప్రశ్నలు", followUpLabel: "తదుపరి ప్రశ్నలు",
-    photoLabel: "గ్యాలరీ", liveCamera: "లైవ్ కెమెరా", galleryUpload: "గ్యాలరీ",
+    addPhoto: "ఫోటోను జోడించండి", liveCamera: "లైవ్ కెమెరా", galleryUpload: "ఫోటోను అప్‌లోడ్ చేయండి",
     capturePhoto: "ఫోటో తీయండి", switchCamera: "కెమెరా మార్చండి", closeCamera: "కెమెరా మూసివేయండి",
     cameraStarting: "కెమెరా ప్రారంభమవుతోంది…", cameraNotReady: "కెమెరా ఇంకా సిద్ధంగా లేదు. మళ్లీ ప్రయత్నించండి.",
     cameraFallback: "లైవ్ కెమెరా అందుబాటులో లేదు; ఫోటో ఎంపికను తెరుస్తున్నాం.",
@@ -195,7 +195,7 @@ const copy = {
     microphoneError: "ஒலிவாங்கி அனுமதியை வழங்கி மீண்டும் முயற்சிக்கவும்.", voiceOn: "🔊 குரல் இயக்கு",
     mute: "🔇 ஒலியடக்கு", listen: "🔊 கேளுங்கள்", stop: "⏹ நிறுத்து", language: "AI மொழி",
     quickAskLabel: "பரிந்துரைக்கப்பட்ட கேள்விகள்", followUpLabel: "தொடர்புடைய கேள்விகள்",
-    photoLabel: "கேலரி", liveCamera: "நேரலை கேமரா", galleryUpload: "கேலரி",
+    addPhoto: "படத்தைச் சேர்க்கவும்", liveCamera: "நேரலை கேமரா", galleryUpload: "படத்தைப் பதிவேற்றவும்",
     capturePhoto: "படம் எடுக்கவும்", switchCamera: "கேமராவை மாற்று", closeCamera: "கேமராவை மூடு",
     cameraStarting: "கேமரா தொடங்குகிறது…", cameraNotReady: "கேமரா இன்னும் தயாராகவில்லை. மீண்டும் முயற்சிக்கவும்.",
     cameraFallback: "நேரலை கேமரா இல்லை; படத் தேர்வைத் திறக்கிறோம்.",
@@ -218,7 +218,7 @@ const copy = {
     microphoneError: "मायक्रोफोनची परवानगी द्या आणि पुन्हा प्रयत्न करा.", voiceOn: "🔊 आवाज सुरू",
     mute: "🔇 म्यूट", listen: "🔊 ऐका", stop: "⏹ थांबवा", language: "AI भाषा",
     quickAskLabel: "सुचवलेले प्रश्न", followUpLabel: "पुढील प्रश्न",
-    photoLabel: "गॅलरी", liveCamera: "लाइव्ह कॅमेरा", galleryUpload: "गॅलरी",
+    addPhoto: "फोटो जोडा", liveCamera: "लाइव्ह कॅमेरा", galleryUpload: "फोटो अपलोड करा",
     capturePhoto: "फोटो काढा", switchCamera: "कॅमेरा बदला", closeCamera: "कॅमेरा बंद करा",
     cameraStarting: "कॅमेरा सुरू होत आहे…", cameraNotReady: "कॅमेरा अजून तयार नाही. पुन्हा प्रयत्न करा.",
     cameraFallback: "लाइव्ह कॅमेरा उपलब्ध नाही; फोटो निवडण्याचा पर्याय उघडत आहे.",
@@ -348,12 +348,15 @@ export default function KrishiAssistant({
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraFacing, setCameraFacing] = useState<CameraFacingMode>("environment");
   const [cameraMessage, setCameraMessage] = useState("");
+  const [attachmentMenuOpen, setAttachmentMenuOpen] = useState(false);
   const [error, setError] = useState("");
   const panelRef = useRef<HTMLElement>(null);
   const fabRef = useRef<HTMLButtonElement>(null);
+  const attachmentMenuRef = useRef<HTMLDivElement>(null);
+  const attachmentTriggerRef = useRef<HTMLButtonElement>(null);
+  const attachmentCameraOptionRef = useRef<HTMLButtonElement>(null);
   const cameraModalRef = useRef<HTMLDivElement>(null);
   const cameraCloseRef = useRef<HTMLButtonElement>(null);
-  const cameraTriggerRef = useRef<HTMLButtonElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const transcriptRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<Recognition | null>(null);
@@ -405,16 +408,34 @@ export default function KrishiAssistant({
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
       if (cameraOpen) closeCamera();
-      else closeAssistant();
+      else if (attachmentMenuOpen) {
+        setAttachmentMenuOpen(false);
+        attachmentTriggerRef.current?.focus();
+      } else closeAssistant();
     }
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [open, cameraOpen]);
+  }, [open, cameraOpen, attachmentMenuOpen]);
 
   useEffect(() => {
     if (cameraOpen) cameraCloseRef.current?.focus();
-    else cameraTriggerRef.current?.focus();
+    else attachmentTriggerRef.current?.focus();
   }, [cameraOpen]);
+
+  useEffect(() => {
+    if (attachmentMenuOpen) attachmentCameraOptionRef.current?.focus();
+  }, [attachmentMenuOpen]);
+
+  useEffect(() => {
+    if (!attachmentMenuOpen) return;
+    function closeOnOutsidePointer(event: PointerEvent) {
+      if (event.target instanceof Node && !attachmentMenuRef.current?.contains(event.target)) {
+        setAttachmentMenuOpen(false);
+      }
+    }
+    document.addEventListener("pointerdown", closeOnOutsidePointer);
+    return () => document.removeEventListener("pointerdown", closeOnOutsidePointer);
+  }, [attachmentMenuOpen]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -431,6 +452,7 @@ export default function KrishiAssistant({
     setListening(false);
     speechPlayerRef.current?.stop();
     closeCamera();
+    setAttachmentMenuOpen(false);
     setOpen(false);
     fabRef.current?.focus();
   }
@@ -584,6 +606,16 @@ export default function KrishiAssistant({
 
   function switchCamera() {
     void openLiveCamera(cameraFacing === "environment" ? "user" : "environment");
+  }
+
+  function chooseLiveCamera() {
+    setAttachmentMenuOpen(false);
+    void openLiveCamera();
+  }
+
+  function chooseGalleryUpload() {
+    setAttachmentMenuOpen(false);
+    imageInputRef.current?.click();
   }
 
   function prepareSelectedImage(file: File) {
@@ -905,23 +937,27 @@ export default function KrishiAssistant({
             aria-label={listening ? strings.stopListening : strings.mic}
             aria-pressed={listening}
           >{listening ? "■" : "🎙"}</button>
-          <button
-            ref={cameraTriggerRef}
-            type="button"
-            className="krishi-ai-camera-trigger"
-            onClick={() => void openLiveCamera()}
-            aria-label={strings.liveCamera}
-            title={strings.liveCamera}
-            disabled={loading || compressingImage}
-          ><span aria-hidden="true">📸</span><span className="krishi-ai-camera-label">{strings.liveCamera}</span></button>
-          <button
-            type="button"
-            className="krishi-ai-photo"
-            onClick={() => imageInputRef.current?.click()}
-            aria-label={strings.galleryUpload}
-            title={strings.galleryUpload}
-            disabled={loading || compressingImage}
-          ><span aria-hidden="true">🖼️</span><span className="krishi-ai-photo-label">{strings.photoLabel}</span></button>
+          <div className="krishi-ai-attachment" ref={attachmentMenuRef}>
+            <button
+              ref={attachmentTriggerRef}
+              type="button"
+              className="krishi-ai-attachment-trigger"
+              onClick={() => setAttachmentMenuOpen((isOpen) => !isOpen)}
+              aria-label={strings.addPhoto}
+              aria-expanded={attachmentMenuOpen}
+              aria-controls="krishi-ai-attachment-menu"
+              title={strings.addPhoto}
+              disabled={loading || compressingImage}
+            >📷</button>
+            {attachmentMenuOpen && <div className="krishi-ai-attachment-menu" id="krishi-ai-attachment-menu" role="group" aria-label={strings.addPhoto}>
+              <button type="button" ref={attachmentCameraOptionRef} onClick={chooseLiveCamera}>
+                <span aria-hidden="true">📸</span>{strings.liveCamera}
+              </button>
+              <button type="button" onClick={chooseGalleryUpload}>
+                <span aria-hidden="true">🖼️</span>{strings.galleryUpload}
+              </button>
+            </div>}
+          </div>
           <input
             value={input}
             onChange={(event) => setInput(event.target.value)}
