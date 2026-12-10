@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { createSpeechQueue } from "./speech";
+import { createSpeechPlayer } from "./speech";
 
 type Language = "en" | "kn" | "hi" | "te" | "ta" | "mr";
 type Message = { id: number; role: "user" | "assistant"; text: string };
@@ -22,42 +22,131 @@ type RecognitionWindow = Window & {
   webkitSpeechRecognition?: new () => Recognition;
 };
 
+const languageOptions: { code: Language; name: string; locale: string }[] = [
+  { code: "en", name: "English", locale: "en-IN" },
+  { code: "kn", name: "ಕನ್ನಡ", locale: "kn-IN" },
+  { code: "hi", name: "हिन्दी", locale: "hi-IN" },
+  { code: "te", name: "తెలుగు", locale: "te-IN" },
+  { code: "ta", name: "தமிழ்", locale: "ta-IN" },
+  { code: "mr", name: "मराठी", locale: "mr-IN" },
+];
+const localeForLanguage = (language: Language) =>
+  languageOptions.find((option) => option.code === language)?.locale ?? "en-IN";
+
 const copy = {
-  title: "ಕೃಷಿಮಿತ್ರ AI",
-  subtitle: "ಕೃಷಿ ಪ್ರಶ್ನೆಗಳನ್ನು ಕೇಳಿ",
-  fab: "ಕೃಷಿಮಿತ್ರ AI ಕೇಳಿ",
-  welcome: "ನಮಸ್ಕಾರ! ನಿಮ್ಮ ಬೆಳೆ, ಹವಾಮಾನ ಅಥವಾ ಕೃಷಿ ಕುರಿತು ಏನು ತಿಳಿಯಬೇಕು?",
-  placeholder: "ನಿಮ್ಮ ಕೃಷಿ ಪ್ರಶ್ನೆಯನ್ನು ಬರೆಯಿರಿ…",
-  listening: "ನಿಮ್ಮ ಮಾತು ಕೇಳುತ್ತಿದ್ದೇನೆ…",
-  fallback: "ಕನ್ನಡ ಧ್ವನಿ ಗುರುತಿಸಲಾಗಲಿಲ್ಲ. ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಕೇಳಿ.",
-  mic: "ಮಾತನಾಡಲು ಪ್ರಾರಂಭಿಸಿ",
-  stopListening: "ಮಾತು ನಿಲ್ಲಿಸಿ",
-  send: "ಕಳುಹಿಸಿ",
-  close: "ಸಹಾಯಕವನ್ನು ಮುಚ್ಚಿ",
-  stopSpeaking: "ಧ್ವನಿ ನಿಲ್ಲಿಸಿ",
-  typing: "ಉತ್ತರ ಬರೆಯುತ್ತಿದೆ…",
-  speechUnavailable: "ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಟೈಪ್ ಮಾಡಿ.",
-  speechError: "ಧ್ವನಿ ಪ್ಲೇ ಆಗಲಿಲ್ಲ. ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನ ಆಡಿಯೊ ಸೆಟ್ಟಿಂಗ್ ಪರಿಶೀಲಿಸಿ.",
-  assistantError: "ಈಗ ಉತ್ತರ ಪಡೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
-  missingKey: "AI ಸೇವೆ ಸಿದ್ಧವಾಗಿಲ್ಲ. ನಿರ್ವಾಹಕರು GEMINI_API_KEY ಹೊಂದಿಸಬೇಕು.",
-};
+  en: {
+    title: "KrishiMitra AI", subtitle: "Ask a farming question", fab: "Ask KrishiMitra AI",
+    welcome: "Hello! What would you like to know about your crops, weather, or farming?",
+    placeholder: "Type your farming question…", listening: "Listening…", mic: "Start speaking",
+    stopListening: "Stop listening", send: "Send", close: "Close assistant", typing: "Writing a reply…",
+    speechUnavailable: "Speech recognition is unavailable. Please type your question.",
+    speechError: "Audio could not be played. Check your audio settings and try again.",
+    assistantError: "Could not get a reply right now. Please try again shortly.",
+    missingKey: "The AI service is not configured. An administrator must set GEMINI_API_KEY.",
+    microphoneError: "Allow microphone access and try again.", voiceOn: "🔊 Voice On", mute: "🔇 Mute",
+    listen: "🔊 Listen", stop: "⏹ Stop", language: "AI language",
+  },
+  kn: {
+    title: "ಕೃಷಿಮಿತ್ರ AI", subtitle: "ಕೃಷಿ ಪ್ರಶ್ನೆಗಳನ್ನು ಕೇಳಿ", fab: "ಕೃಷಿಮಿತ್ರ AI ಕೇಳಿ",
+    welcome: "ನಮಸ್ಕಾರ! ನಿಮ್ಮ ಬೆಳೆ, ಹವಾಮಾನ ಅಥವಾ ಕೃಷಿ ಕುರಿತು ಏನು ತಿಳಿಯಬೇಕು?",
+    placeholder: "ನಿಮ್ಮ ಕೃಷಿ ಪ್ರಶ್ನೆಯನ್ನು ಬರೆಯಿರಿ…", listening: "ನಿಮ್ಮ ಮಾತು ಕೇಳುತ್ತಿದ್ದೇನೆ…",
+    mic: "ಮಾತನಾಡಲು ಪ್ರಾರಂಭಿಸಿ", stopListening: "ಮಾತು ನಿಲ್ಲಿಸಿ", send: "ಕಳುಹಿಸಿ",
+    close: "ಸಹಾಯಕವನ್ನು ಮುಚ್ಚಿ", typing: "ಉತ್ತರ ಬರೆಯುತ್ತಿದೆ…",
+    speechUnavailable: "ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಟೈಪ್ ಮಾಡಿ.",
+    speechError: "ಧ್ವನಿ ಪ್ಲೇ ಆಗಲಿಲ್ಲ. ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನ ಆಡಿಯೊ ಸೆಟ್ಟಿಂಗ್ ಪರಿಶೀಲಿಸಿ.",
+    assistantError: "ಈಗ ಉತ್ತರ ಪಡೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    missingKey: "AI ಸೇವೆ ಸಿದ್ಧವಾಗಿಲ್ಲ. ನಿರ್ವಾಹಕರು GEMINI_API_KEY ಹೊಂದಿಸಬೇಕು.",
+    microphoneError: "ಮೈಕ್ರೊಫೋನ್ ಅನುಮತಿ ನೀಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", voiceOn: "🔊 ಧ್ವನಿ ಆನ್",
+    mute: "🔇 ಮ್ಯೂಟ್", listen: "🔊 ಕೇಳಿ", stop: "⏹ ನಿಲ್ಲಿಸಿ", language: "AI ಭಾಷೆ",
+  },
+  hi: {
+    title: "कृषिमित्र AI", subtitle: "खेती से जुड़ा सवाल पूछें", fab: "कृषिमित्र AI से पूछें",
+    welcome: "नमस्ते! आप अपनी फसल, मौसम या खेती के बारे में क्या जानना चाहते हैं?",
+    placeholder: "खेती से जुड़ा सवाल लिखें…", listening: "आपकी बात सुन रहे हैं…",
+    mic: "बोलना शुरू करें", stopListening: "सुनना बंद करें", send: "भेजें",
+    close: "सहायक बंद करें", typing: "जवाब लिखा जा रहा है…",
+    speechUnavailable: "इस ब्राउज़र में आवाज़ पहचान उपलब्ध नहीं है। कृपया टाइप करें।",
+    speechError: "आवाज़ नहीं चल सकी। ऑडियो सेटिंग जाँचकर फिर कोशिश करें।",
+    assistantError: "अभी जवाब नहीं मिल सका। कृपया थोड़ी देर बाद फिर कोशिश करें।",
+    missingKey: "AI सेवा तैयार नहीं है। व्यवस्थापक को GEMINI_API_KEY सेट करना होगा।",
+    microphoneError: "माइक्रोफ़ोन की अनुमति दें और फिर कोशिश करें।", voiceOn: "🔊 आवाज़ चालू",
+    mute: "🔇 म्यूट", listen: "🔊 सुनें", stop: "⏹ रोकें", language: "AI भाषा",
+  },
+  te: {
+    title: "కృషిమిత్ర AI", subtitle: "వ్యవసాయ ప్రశ్న అడగండి", fab: "కృషిమిత్ర AIని అడగండి",
+    welcome: "నమస్కారం! మీ పంటలు, వాతావరణం లేదా వ్యవసాయం గురించి ఏమి తెలుసుకోవాలి?",
+    placeholder: "మీ వ్యవసాయ ప్రశ్నను టైప్ చేయండి…", listening: "మీ మాట వింటున్నాను…",
+    mic: "మాట్లాడటం ప్రారంభించండి", stopListening: "వినడం ఆపండి", send: "పంపండి",
+    close: "సహాయకుడిని మూసివేయండి", typing: "సమాధానం రాస్తోంది…",
+    speechUnavailable: "ఈ బ్రౌజర్‌లో మాట గుర్తింపు అందుబాటులో లేదు. దయచేసి టైప్ చేయండి.",
+    speechError: "ఆడియో ప్లే కాలేదు. ఆడియో సెట్టింగ్‌లను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.",
+    assistantError: "ఇప్పుడు సమాధానం పొందలేకపోయాం. కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.",
+    missingKey: "AI సేవ సిద్ధంగా లేదు. నిర్వాహకుడు GEMINI_API_KEY సెట్ చేయాలి.",
+    microphoneError: "మైక్రోఫోన్ అనుమతి ఇచ్చి మళ్లీ ప్రయత్నించండి.", voiceOn: "🔊 వాయిస్ ఆన్",
+    mute: "🔇 మ్యూట్", listen: "🔊 వినండి", stop: "⏹ ఆపండి", language: "AI భాష",
+  },
+  ta: {
+    title: "கிருஷிமித்ரா AI", subtitle: "விவசாயக் கேள்வியைக் கேளுங்கள்", fab: "கிருஷிமித்ரா AI-யைக் கேளுங்கள்",
+    welcome: "வணக்கம்! உங்கள் பயிர்கள், வானிலை அல்லது விவசாயம் பற்றி என்ன தெரிந்துகொள்ள விரும்புகிறீர்கள்?",
+    placeholder: "உங்கள் விவசாயக் கேள்வியைத் தட்டச்சு செய்யுங்கள்…", listening: "உங்கள் பேச்சைக் கேட்கிறேன்…",
+    mic: "பேசத் தொடங்குங்கள்", stopListening: "கேட்பதை நிறுத்துங்கள்", send: "அனுப்பு",
+    close: "உதவியாளரை மூடுங்கள்", typing: "பதில் எழுதப்படுகிறது…",
+    speechUnavailable: "இந்த உலாவியில் பேச்சு அறிதல் இல்லை. தயவுசெய்து தட்டச்சு செய்யுங்கள்.",
+    speechError: "ஒலியை இயக்க முடியவில்லை. ஒலி அமைப்புகளைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",
+    assistantError: "இப்போது பதிலைப் பெற முடியவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.",
+    missingKey: "AI சேவை அமைக்கப்படவில்லை. நிர்வாகி GEMINI_API_KEY-ஐ அமைக்க வேண்டும்.",
+    microphoneError: "ஒலிவாங்கி அனுமதியை வழங்கி மீண்டும் முயற்சிக்கவும்.", voiceOn: "🔊 குரல் இயக்கு",
+    mute: "🔇 ஒலியடக்கு", listen: "🔊 கேளுங்கள்", stop: "⏹ நிறுத்து", language: "AI மொழி",
+  },
+  mr: {
+    title: "कृषिमित्र AI", subtitle: "शेतीविषयी प्रश्न विचारा", fab: "कृषिमित्र AI ला विचारा",
+    welcome: "नमस्कार! तुमची पिके, हवामान किंवा शेतीबद्दल काय जाणून घ्यायचे आहे?",
+    placeholder: "तुमचा शेतीविषयक प्रश्न लिहा…", listening: "तुमचे बोलणे ऐकत आहे…",
+    mic: "बोलायला सुरुवात करा", stopListening: "ऐकणे थांबवा", send: "पाठवा",
+    close: "सहाय्यक बंद करा", typing: "उत्तर लिहित आहे…",
+    speechUnavailable: "या ब्राउझरमध्ये आवाज ओळख उपलब्ध नाही. कृपया टाइप करा.",
+    speechError: "आवाज ऐकू आला नाही. ऑडिओ सेटिंग तपासून पुन्हा प्रयत्न करा.",
+    assistantError: "आत्ता उत्तर मिळू शकले नाही. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.",
+    missingKey: "AI सेवा तयार नाही. प्रशासकाने GEMINI_API_KEY सेट करणे आवश्यक आहे.",
+    microphoneError: "मायक्रोफोनची परवानगी द्या आणि पुन्हा प्रयत्न करा.", voiceOn: "🔊 आवाज सुरू",
+    mute: "🔇 म्यूट", listen: "🔊 ऐका", stop: "⏹ थांबवा", language: "AI भाषा",
+  },
+} satisfies Record<Language, Record<string, string>>;
 
 export default function KrishiAssistant({ language }: { language: Language }) {
+  const [assistantLanguage, setAssistantLanguage] = useState(language);
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [listening, setListening] = useState(false);
-  const [speaking, setSpeaking] = useState(false);
+  const [speakingMessageId, setSpeakingMessageId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const panelRef = useRef<HTMLElement>(null);
   const fabRef = useRef<HTMLButtonElement>(null);
   const transcriptRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<Recognition | null>(null);
-  const fallbackAttempted = useRef(false);
-  const userStoppedListening = useRef(false);
   const messageId = useRef(0);
-  const speechQueueRef = useRef<ReturnType<typeof createSpeechQueue> | null>(null);
+  const voiceEnabledRef = useRef(true);
+  const speechPlayerRef = useRef<ReturnType<typeof createSpeechPlayer> | null>(null);
+  const strings = copy[assistantLanguage];
+  const locale = localeForLanguage(assistantLanguage);
+
+  useEffect(() => setAssistantLanguage(language), [language]);
+
+  useEffect(() => {
+    const player = createSpeechPlayer(
+      locale,
+      (_speaking, activeMessageId) => setSpeakingMessageId(activeMessageId),
+      () => setError(copy[assistantLanguage].speechError),
+    );
+    speechPlayerRef.current = player;
+    return () => {
+      player.stop();
+      if (speechPlayerRef.current === player) speechPlayerRef.current = null;
+    };
+  }, [assistantLanguage, locale]);
 
   useEffect(() => {
     if (open) panelRef.current?.focus();
@@ -69,7 +158,7 @@ export default function KrishiAssistant({ language }: { language: Language }) {
 
   useEffect(() => () => {
     recognitionRef.current?.abort();
-    speechQueueRef.current?.stop();
+    speechPlayerRef.current?.stop();
   }, []);
 
   useEffect(() => {
@@ -82,11 +171,10 @@ export default function KrishiAssistant({ language }: { language: Language }) {
   }, [open]);
 
   function closeAssistant() {
-    userStoppedListening.current = true;
     recognitionRef.current?.abort();
     recognitionRef.current = null;
     setListening(false);
-    speechQueueRef.current?.stop();
+    speechPlayerRef.current?.stop();
     setOpen(false);
     fabRef.current?.focus();
   }
@@ -94,7 +182,7 @@ export default function KrishiAssistant({ language }: { language: Language }) {
   function keepFocusInDialog(event: ReactKeyboardEvent<HTMLElement>) {
     if (event.key !== "Tab" || !panelRef.current) return;
     const focusable = panelRef.current.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
     );
     if (!focusable.length) return;
     const first = focusable[0];
@@ -108,11 +196,11 @@ export default function KrishiAssistant({ language }: { language: Language }) {
     }
   }
 
-  function startListening(locale: "kn-IN" | "en-IN") {
+  function startListening() {
     const SpeechRecognition = (window as RecognitionWindow).SpeechRecognition
       ?? (window as RecognitionWindow).webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      setError(copy.speechUnavailable);
+      setError(strings.speechUnavailable);
       return;
     }
 
@@ -121,28 +209,19 @@ export default function KrishiAssistant({ language }: { language: Language }) {
     recognition.continuous = false;
     recognition.interimResults = true;
     recognitionRef.current = recognition;
-    let transcript = "";
     recognition.onresult = (event) => {
-      transcript = Array.from(event.results).map((result) => result[0].transcript).join(" ");
-      setInput(transcript);
+      setInput(Array.from(event.results).map((result) => result[0].transcript).join(" "));
     };
     recognition.onerror = (event) => {
       if (event.error === "not-allowed" || event.error === "audio-capture") {
-        userStoppedListening.current = true;
-        setError("ಮೈಕ್ರೊಫೋನ್ ಅನುಮತಿ ನೀಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.");
+        setError(strings.microphoneError);
       } else if (event.error !== "no-speech" && event.error !== "aborted") {
-        setError(copy.speechUnavailable);
+        setError(strings.speechUnavailable);
       }
     };
     recognition.onend = () => {
       if (recognitionRef.current !== recognition) return;
       recognitionRef.current = null;
-      if (!userStoppedListening.current && locale === "kn-IN" && !transcript.trim() && !fallbackAttempted.current) {
-        fallbackAttempted.current = true;
-        startListening("en-IN");
-        return;
-      }
-      if (locale === "en-IN" && fallbackAttempted.current && !transcript.trim()) setError(copy.fallback);
       setListening(false);
     };
 
@@ -154,20 +233,27 @@ export default function KrishiAssistant({ language }: { language: Language }) {
       console.error("Could not start speech recognition.", caught);
       recognitionRef.current = null;
       setListening(false);
-      setError(copy.speechUnavailable);
+      setError(strings.speechUnavailable);
     }
   }
 
   function toggleListening() {
     if (listening) {
-      userStoppedListening.current = true;
       recognitionRef.current?.stop();
       setListening(false);
       return;
     }
-    userStoppedListening.current = false;
-    fallbackAttempted.current = false;
-    startListening("kn-IN");
+    startListening();
+  }
+
+  function toggleSpeech(message: Message) {
+    if (speakingMessageId === message.id) {
+      speechPlayerRef.current?.stop();
+      return;
+    }
+    setError("");
+    setSpeakingMessageId(message.id);
+    void speechPlayerRef.current?.play(message.text, message.id);
   }
 
   async function sendQuestion(event?: FormEvent) {
@@ -181,27 +267,22 @@ export default function KrishiAssistant({ language }: { language: Language }) {
     setInput("");
     const userMessage: Message = { id: ++messageId.current, role: "user", text: question };
     const reply: Message = { id: ++messageId.current, role: "assistant", text: "" };
-    const nextMessages = [...messages, userMessage, reply];
-    setMessages(nextMessages);
+    setMessages((current) => [...current, userMessage, reply]);
     setLoading(true);
     const historyMessages = [...messages, userMessage].slice(-15);
     while (historyMessages[0]?.role === "assistant") historyMessages.shift();
     const history = historyMessages.map(({ role, text }) => ({ role, text }));
-    const speechQueue = createSpeechQueue("kn-IN", setSpeaking, () => setError(copy.speechError));
-    speechQueueRef.current?.stop();
-    speechQueueRef.current = speechQueue;
 
     try {
       const response = await fetch("/api/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: history }),
+        body: JSON.stringify({ messages: history, language: assistantLanguage }),
       });
       if (!response.ok) {
         const payload = await response.json().catch(() => null) as { error?: string } | null;
-        setError(payload?.error === "missing_credentials" ? copy.missingKey : copy.assistantError);
+        setError(payload?.error === "missing_credentials" ? strings.missingKey : strings.assistantError);
         setMessages((current) => current.filter((message) => message.id !== reply.id));
-        speechQueue.stop();
         return;
       }
       if (!response.body) throw new Error("The assistant returned no response stream.");
@@ -210,22 +291,6 @@ export default function KrishiAssistant({ language }: { language: Language }) {
       const decoder = new TextDecoder();
       let buffer = "";
       let completeReply = "";
-      let sentenceBuffer = "";
-
-      function enqueueCompleteSentences(force = false) {
-        const boundary = /[.!?।॥](?=\s|$)/g;
-        let consumed = 0;
-        for (const match of sentenceBuffer.matchAll(boundary)) {
-          const end = match.index + match[0].length;
-          speechQueue.enqueue(sentenceBuffer.slice(consumed, end));
-          consumed = end;
-        }
-        if (consumed) sentenceBuffer = sentenceBuffer.slice(consumed);
-        if (force && sentenceBuffer.trim()) {
-          speechQueue.enqueue(sentenceBuffer);
-          sentenceBuffer = "";
-        }
-      }
 
       while (true) {
         const { done, value } = await reader.read();
@@ -239,34 +304,38 @@ export default function KrishiAssistant({ language }: { language: Language }) {
           if (!dataLine) continue;
           const data = JSON.parse(dataLine.slice(5).trim()) as { text?: string; error?: string };
           if (eventName === "error") {
-            setError(copy.assistantError);
+            setError(strings.assistantError);
             continue;
           }
           if (typeof data.text !== "string") continue;
           completeReply += data.text;
-          sentenceBuffer += data.text;
           setMessages((current) => current.map((message) =>
             message.id === reply.id ? { ...message, text: completeReply } : message,
           ));
-          enqueueCompleteSentences();
         }
         if (done) break;
       }
-      enqueueCompleteSentences(true);
-      speechQueue.finish();
       if (!completeReply.trim()) {
-        setError(copy.assistantError);
+        setError(strings.assistantError);
         setMessages((current) => current.filter((message) => message.id !== reply.id));
-        speechQueue.stop();
+      } else if (voiceEnabledRef.current) {
+        setSpeakingMessageId(reply.id);
+        void speechPlayerRef.current?.play(completeReply, reply.id);
       }
     } catch (caught) {
       console.error("Could not receive KrishiMitra AI response.", caught);
-      setError(copy.assistantError);
+      setError(strings.assistantError);
       setMessages((current) => current.filter((message) => message.id !== reply.id));
-      speechQueue.stop();
     } finally {
       setLoading(false);
     }
+  }
+
+  function toggleVoice() {
+    const enabled = !voiceEnabledRef.current;
+    voiceEnabledRef.current = enabled;
+    if (!enabled) speechPlayerRef.current?.stop();
+    setVoiceEnabled(enabled);
   }
 
   return <>
@@ -278,7 +347,7 @@ export default function KrishiAssistant({ language }: { language: Language }) {
       aria-expanded={open}
       aria-controls="krishi-ai-dialog"
     >
-      <span aria-hidden="true">✳</span>{copy.fab}
+      <span aria-hidden="true">✳</span>{strings.fab}
     </button>
     {open && <div className="krishi-ai-backdrop" onMouseDown={(event) => {
       if (event.target === event.currentTarget) closeAssistant();
@@ -295,13 +364,36 @@ export default function KrishiAssistant({ language }: { language: Language }) {
       >
         <header className="krishi-ai-header">
           <div className="krishi-ai-avatar" aria-hidden="true">✳</div>
-          <div><h2 id="krishi-ai-title">{copy.title}</h2><p>{copy.subtitle}</p></div>
-          <button type="button" className="krishi-ai-close" onClick={closeAssistant} aria-label={copy.close}>×</button>
+          <div className="krishi-ai-heading"><h2 id="krishi-ai-title">{strings.title}</h2><p>{strings.subtitle}</p></div>
+          <div className="krishi-ai-header-controls">
+            <label className="krishi-ai-language">
+              <span className="sr-only">{strings.language}</span>
+              <select
+                value={assistantLanguage}
+                onChange={(event) => setAssistantLanguage(event.target.value as Language)}
+                aria-label={strings.language}
+              >
+                {languageOptions.map((option) => <option value={option.code} key={option.code}>{option.name}</option>)}
+              </select>
+            </label>
+            <button type="button" className={`krishi-ai-voice-toggle ${voiceEnabled ? "enabled" : ""}`} onClick={toggleVoice} aria-pressed={voiceEnabled}>
+              {voiceEnabled ? strings.voiceOn : strings.mute}
+            </button>
+          </div>
+          <button type="button" className="krishi-ai-close" onClick={closeAssistant} aria-label={strings.close}>×</button>
         </header>
         <div className="krishi-ai-messages" ref={transcriptRef} aria-live="polite" aria-relevant="additions text">
-          <article className="krishi-ai-message assistant"><p>{copy.welcome}</p></article>
-          {messages.map((message) => <article className={`krishi-ai-message ${message.role}`} key={message.id}>
-            {message.text ? <p>{message.text}</p> : <p className="krishi-ai-thinking">{copy.typing}</p>}
+          <article className="krishi-ai-message assistant" lang={locale}>
+            <p>{strings.welcome}</p>
+            <button type="button" className="krishi-ai-listen" onClick={() => toggleSpeech({ id: 0, role: "assistant", text: strings.welcome })}>
+              {speakingMessageId === 0 ? <><span className="krishi-ai-wave" aria-hidden="true"><i /><i /><i /></span>{strings.stop}</> : strings.listen}
+            </button>
+          </article>
+          {messages.map((message) => <article className={`krishi-ai-message ${message.role}`} key={message.id} lang={message.role === "assistant" ? locale : undefined}>
+            {message.text ? <p>{message.text}</p> : <p className="krishi-ai-thinking">{strings.typing}</p>}
+            {message.role === "assistant" && message.text && <button type="button" className="krishi-ai-listen" onClick={() => toggleSpeech(message)}>
+              {speakingMessageId === message.id ? <><span className="krishi-ai-wave" aria-hidden="true"><i /><i /><i /></span>{strings.stop}</> : strings.listen}
+            </button>}
           </article>)}
           {loading && messages[messages.length - 1]?.text && <span className="krishi-ai-cursor" aria-hidden="true" />}
         </div>
@@ -311,20 +403,18 @@ export default function KrishiAssistant({ language }: { language: Language }) {
             type="button"
             className={`krishi-ai-mic ${listening ? "listening" : ""}`}
             onClick={toggleListening}
-            aria-label={listening ? copy.stopListening : copy.mic}
+            aria-label={listening ? strings.stopListening : strings.mic}
             aria-pressed={listening}
           >{listening ? "■" : "🎙"}</button>
           <input
             value={input}
             onChange={(event) => setInput(event.target.value)}
-            placeholder={listening ? copy.listening : copy.placeholder}
-            aria-label={copy.placeholder}
+            placeholder={listening ? strings.listening : strings.placeholder}
+            aria-label={strings.placeholder}
             disabled={loading}
           />
-          <button type="submit" className="krishi-ai-send" disabled={!input.trim() || loading}>{copy.send}</button>
+          <button type="submit" className="krishi-ai-send" disabled={!input.trim() || loading}>{strings.send}</button>
         </form>
-        {speaking && <button type="button" className="krishi-ai-stop" onClick={() => speechQueueRef.current?.stop()}>{copy.stopSpeaking}</button>}
-        {language !== "kn" && <span className="krishi-ai-language-note" lang="kn">ಉತ್ತರ ಕನ್ನಡದಲ್ಲಿರುತ್ತದೆ</span>}
       </section>
     </div>}
   </>;

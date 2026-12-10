@@ -4,6 +4,7 @@ import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { handleMandiRequest } from "./server/mandiService.mjs";
 import { handleAssistantRequest } from "./server/assistantService.mjs";
+import { handleTtsRequest } from "./server/ttsService.mjs";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const distDirectory = resolve(root, "dist");
@@ -47,6 +48,24 @@ const server = createServer(async (request, response) => {
       response.writeHead(apiResponse.status, Object.fromEntries(apiResponse.headers));
       if (!apiResponse.body) {
         response.end();
+        return;
+      }
+      if (requestUrl.pathname === "/api/tts") {
+        try {
+          const chunks = [];
+          for await (const chunk of request) chunks.push(Buffer.from(chunk));
+          const apiResponse = await handleTtsRequest(new Request(requestUrl, {
+            method: request.method,
+            headers: { "Content-Type": request.headers["content-type"] ?? "application/json" },
+            body: request.method === "POST" ? Buffer.concat(chunks).toString("utf8") : undefined,
+          }), process.env.GOOGLE_TTS_API_KEY);
+          response.writeHead(apiResponse.status, Object.fromEntries(apiResponse.headers));
+          response.end(Buffer.from(await apiResponse.arrayBuffer()));
+        } catch (error) {
+          console.error("Could not handle KrishiMitra speech request.", error);
+          response.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+          response.end(JSON.stringify({ error: "internal_server_error" }));
+        }
         return;
       }
       for await (const chunk of apiResponse.body) response.write(chunk);

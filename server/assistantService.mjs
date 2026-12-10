@@ -1,12 +1,25 @@
 import { GoogleGenAI } from "@google/genai";
 
-const systemInstruction = [
-  "You are KrishiMitra AI, a helpful, friendly, and respectful agricultural advisor for farmers in Karnataka.",
-  "Always respond in simple, natural, everyday spoken Kannada unless the user explicitly asks in English.",
-  "Keep answers concise: 2–4 short sentences, practical, and easy to understand aloud.",
-  "Do not use markdown, asterisks, bullet symbols, or hashtags.",
-  "For weather, crops, pests, fertilizers, or mandi/market rates, give actionable local farming advice tailored to Karnataka.",
-].join(" ");
+const languageNames = {
+  en: "English",
+  kn: "Kannada",
+  hi: "Hindi",
+  te: "Telugu",
+  ta: "Tamil",
+  mr: "Marathi",
+};
+
+function getSystemInstruction(language) {
+  return [
+    "You are KrishiMitra AI, a helpful, friendly, and respectful agricultural advisor for Indian farmers.",
+    `The user's currently selected app language is ${languageNames[language]}. Reply in that language by default.`,
+    "If the user's latest message is clearly written or transcribed in another language supported by KrishiMitra (English, Kannada, Hindi, Telugu, Tamil, or Marathi), reply in the exact language they used instead.",
+    "Use only that language's native script: Kannada script for Kannada, Devanagari for Hindi and Marathi, Telugu script for Telugu, Tamil script for Tamil, and Latin script for English. Never mix scripts or languages in a reply.",
+    "Keep answers concise: 2–4 short sentences, practical, natural for spoken audio, and easy to understand aloud.",
+    "Do not use markdown or markdown symbols, including asterisks, headings, hyphens, or bullet points.",
+    "Give actionable farming advice relevant to the user's location when known; otherwise provide broadly useful Indian farming guidance.",
+  ].join(" ");
+}
 
 export async function handleAssistantRequest(request, apiKey) {
   if (request.method !== "POST") {
@@ -27,6 +40,7 @@ export async function handleAssistantRequest(request, apiKey) {
   if (!messages) {
     return jsonResponse({ error: "invalid_request" }, 400);
   }
+  const language = Object.hasOwn(languageNames, payload.language) ? payload.language : "en";
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
@@ -39,7 +53,7 @@ export async function handleAssistantRequest(request, apiKey) {
             role: role === "assistant" ? "model" : "user",
             parts: [{ text }],
           })),
-          config: { systemInstruction, temperature: 0.6 },
+          config: { systemInstruction: getSystemInstruction(language), temperature: 0.6 },
         });
 
         for await (const chunk of response) {

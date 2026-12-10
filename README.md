@@ -2,7 +2,7 @@
 
 **🔗 Live Demo:** [https://vercel.app](https://vercel.app)
 
-A responsive React + TypeScript farming companion prototype. The interface includes a dashboard, Open-Meteo weather and forecast, mandi price board, soil profile, crop ideas, advisory chat, settings, English/Kannada/Hindi language switching with voice read-aloud, offline caching, WhatsApp sharing, and a farmer profile saved in the current browser.
+A responsive React + TypeScript farming companion prototype. The interface includes a dashboard, Open-Meteo weather and forecast, mandi price board, soil profile, crop ideas, advisory chat, settings, six-language switching (English, Kannada, Hindi, Telugu, Tamil, and Marathi) with voice read-aloud, offline caching, WhatsApp sharing, and a farmer profile saved in the current browser.
 
 ## Requirements
 
@@ -26,7 +26,7 @@ A responsive React + TypeScript farming companion prototype. The interface inclu
 
 4. Open the local URL printed by Vite (normally `http://localhost:5173`).
 
-For live mandi prices and KrishiMitra AI, create a root `.env.local` file with `DATA_GOV_IN_API_KEY` and `GEMINI_API_KEY` values from `.env.example`, then restart Vite. Gemini calls are made only from the server-side `/api/assistant` route; never put the key in frontend code or commit `.env.local`. For Vercel, add `GEMINI_API_KEY` under Project Settings → Environment Variables for each required environment, then redeploy.
+For live mandi prices and KrishiMitra AI, create a root `.env.local` file with `DATA_GOV_IN_API_KEY`, `GEMINI_API_KEY`, and `GOOGLE_TTS_API_KEY` values from `.env.example`, then restart Vite. Enable Google Cloud Text-to-Speech for the key used by `GOOGLE_TTS_API_KEY`; generated voice replies use server-side MP3 synthesis, with browser speech synthesis as a fallback if the service is not configured or available. Gemini and TTS credentials are used only by server-side API routes and must never be put in frontend code or committed. For Vercel, add `GEMINI_API_KEY` and `GOOGLE_TTS_API_KEY` under Project Settings → Environment Variables for each required environment, then redeploy.
 
 For a production build, run `npm run build`. To serve that build locally, run `node server.mjs` (or `npm run preview`).
 
@@ -37,7 +37,7 @@ For a production build, run `npm run build`. To serve that build locally, run `n
 - Switch between **EN**, **ಕನ್ನಡ**, and **हिंदी** from the top bar or Settings. Hindi is applied to key navigation, weather, Smart Farm, and profit-calculator labels and guidance; legacy screens without Hindi copy fall back to English.
 - Open Settings, fill in the farmer profile, and save it. The details persist in this browser using localStorage; use **Clear saved profile** to remove them.
 - Try the sample questions in Advisory Chat. Replies are intentionally static demo guidance, not a live expert or AI service.
-- Use the floating **ಕೃಷಿಮಿತ್ರ AI ಕೇಳಿ** button to ask farming questions by typing or Kannada voice. The assistant streams concise Kannada responses and reads them aloud; browser speech recognition and Kannada voices depend on the device/browser.
+- Use the floating KrishiMitra AI button to ask farming questions by typing or voice in English, Kannada, Hindi, Telugu, Tamil, or Marathi. Its language follows the app setting and can also be changed in the chat header. Responses match the selected language or the language used in the latest question. Voice input follows the selected locale; replies use server-generated audio when configured and browser speech synthesis as a fallback.
 - Mandi prices are fetched through the server-side data.gov.in API integration. The Mandi screen compares reported prices and shows a **Smart sell or wait** guide for the selected crop. The guide uses historical reported modal prices only, requires at least three reported dates to infer a direction, and never predicts or guarantees future prices. Soil readings and crop suggestions remain demo data.
 - On the Mandi screen, select a crop to see the latest and previous reported average prices, percentage change, recent reported-price history, and a cautious recommendation when enough history is available. If fewer than three reported dates are returned, the screen explains that the history is insufficient.
 - Open **Profit calculator**, choose a crop, and enter cultivated area, expected yield per acre, selling price, and estimated costs. Results update as you type; the calculator uses only your entries and labels the figures as estimates.

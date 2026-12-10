@@ -16,58 +16,99 @@ export function speakText(text: string, language: string, handlers: SpeechHandle
   return utterance;
 }
 
-export function createSpeechQueue(language: string, onSpeakingChange: (speaking: boolean) => void, onError: () => void) {
-  const pending: string[] = [];
-  let active = false;
-  let finished = false;
+export function createSpeechPlayer(
+  language: string,
+  onSpeakingChange: (speaking: boolean, messageId: number | null) => void,
+  onError: () => void,
+) {
+  let generation = 0;
+  let audio: HTMLAudioElement | null = null;
+  let audioUrl: string | null = null;
+  let activeUtterance: SpeechSynthesisUtterance | null = null;
 
-  function playNext() {
-    const text = pending.shift();
-    if (!text) {
-      active = false;
-      if (finished) onSpeakingChange(false);
-      return;
+  function releaseAudio() {
+    if (audio) {
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+      audio = null;
     }
-
-    active = true;
-    onSpeakingChange(true);
-    try {
-      const utterance = speakText(text, language, {
-        onEnd: playNext,
-        onError: (event) => {
-          if (event.error !== "canceled" && event.error !== "interrupted") onError();
-          playNext();
-        },
-      });
-      if (!utterance) {
-        active = false;
-        onSpeakingChange(false);
-        onError();
-      }
-    } catch (error) {
-      console.error("Could not start browser speech synthesis.", error);
-      onError();
-      playNext();
+    if (audioUrl) {
+      URL.revokeObjectURL(audioUrl);
+      audioUrl = null;
     }
   }
 
   return {
-    enqueue(text: string) {
-      const sentence = text.trim();
-      if (!sentence) return;
-      pending.push(sentence);
-      if (!active) playNext();
-    },
-    finish() {
-      finished = true;
-      if (!active && pending.length === 0) onSpeakingChange(false);
+    async play(text: string, messageId: number) {
+      this.stop();
+      const currentGeneration = generation;
+      onSpeakingChange(true, messageId);
+
+      try {
+        const response = await fetch("/api/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, lang: language.slice(0, 2) }),
+        });
+        if (!response.ok) throw new Error("TTS service unavailable.");
+        const blob = await response.blob();
+        if (!blob.type.startsWith("audio/")) throw new Error("TTS service returned invalid audio.");
+        if (currentGeneration !== generation) return;
+
+        audioUrl = URL.createObjectURL(blob);
+        audio = new Audio(audioUrl);
+        await new Promise<void>((resolve, reject) => {
+          if (!audio) {
+            reject(new Error("Audio playback is unavailable."));
+            return;
+          }
+          audio.onended = () => resolve();
+          audio.onerror = () => reject(new Error("Audio playback failed."));
+          audio.play().catch(reject);
+        });
+        if (currentGeneration === generation) releaseAudio();
+      } catch {
+        if (currentGeneration !== generation) return;
+        releaseAudio();
+        if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+          onError();
+        } else {
+          try {
+            await new Promise<void>((resolve, reject) => {
+              const utterance = new SpeechSynthesisUtterance(text);
+              utterance.lang = language;
+              utterance.onend = () => resolve();
+              utterance.onerror = (event) => {
+                if (event.error === "canceled" || event.error === "interrupted") resolve();
+                else reject(new Error(`Browser speech failed: ${event.error}`));
+              };
+              const voice = window.speechSynthesis.getVoices().find(
+                (candidate) => candidate.lang.toLowerCase() === language.toLowerCase(),
+              );
+              if (voice) utterance.voice = voice;
+              activeUtterance = utterance;
+              window.speechSynthesis.speak(utterance);
+            });
+          } catch (error) {
+            console.error("Could not play browser speech synthesis fallback.", error);
+            onError();
+          } finally {
+            activeUtterance = null;
+          }
+        }
+      } finally {
+        if (currentGeneration === generation) onSpeakingChange(false, null);
+      }
     },
     stop() {
-      pending.length = 0;
-      finished = true;
-      active = false;
-      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-      onSpeakingChange(false);
+      generation += 1;
+      releaseAudio();
+      if (activeUtterance && "speechSynthesis" in window) window.speechSynthesis.cancel();
+      activeUtterance = null;
+      onSpeakingChange(false, null);
     },
   };
 }
