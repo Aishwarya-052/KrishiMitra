@@ -1018,7 +1018,7 @@ td:first-child { color: #455b49; font-weight: 600; }
 .krishi-ai-fab:hover { transform: translateY(-2px); background: #244b32; }
 .krishi-ai-fab > span { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 50%; color: #315d3d; background: #e4efd9; font-size: 17px; }
 .krishi-ai-backdrop { position: fixed; z-index: 80; inset: 0; display: flex; align-items: flex-end; justify-content: flex-end; padding: 22px; background: #14251b4d; }
-.krishi-ai-dialog { width: min(440px, 100%); height: min(650px, calc(100dvh - 44px)); display: flex; flex-direction: column; overflow: hidden; border: 1px solid #e4e9dc; border-radius: 20px; background: #fbfcf8; box-shadow: 0 20px 70px #14251b42; }
+.krishi-ai-dialog { position: relative; width: min(440px, 100%); height: min(650px, calc(100dvh - 44px)); display: flex; flex-direction: column; overflow: hidden; border: 1px solid #e4e9dc; border-radius: 20px; background: #fbfcf8; box-shadow: 0 20px 70px #14251b42; }
 .krishi-ai-header { display: flex; align-items: center; gap: 11px; padding: 13px 15px; border-bottom: 1px solid #e8ede3; background: #fff; }
 .krishi-ai-avatar { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 14px; color: #3e6544; background: #e7f0df; font-size: 23px; }
 .krishi-ai-heading { min-width: 90px; }
@@ -1061,16 +1061,31 @@ td:first-child { color: #455b49; font-weight: 600; }
 .krishi-ai-image-preview > span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .krishi-ai-image-preview button { width: 32px; height: 32px; flex: 0 0 32px; border: 0; border-radius: 9px; color: #6a796c; background: #f1f5ed; font-size: 20px; }
 .krishi-ai-file-input { display: none; }
+.krishi-ai-camera-overlay { position: absolute; z-index: 8; inset: 0; display: grid; place-items: center; padding: 16px; background: #14251bbd; }
+.krishi-ai-camera-modal { width: min(390px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 11px; overflow-y: auto; padding: 15px; border: 1px solid #e4e9dc; border-radius: 17px; background: #fbfcf8; box-shadow: 0 16px 48px #14251b4a; }
+.krishi-ai-camera-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.krishi-ai-camera-header h3 { margin: 0; color: #294733; font-size: 14px; }
+.krishi-ai-camera-header button { width: 34px; height: 34px; flex: 0 0 34px; border: 0; border-radius: 50%; color: #677968; background: #f0f4eb; font-size: 23px; }
+.krishi-ai-camera-viewfinder { position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 12px; background: #15241b; }
+.krishi-ai-camera-viewfinder video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.krishi-ai-camera-frame { position: absolute; inset: 12%; border: 1px dashed #ffffffc9; border-radius: 15px; box-shadow: 0 0 0 999px #14251b0a; pointer-events: none; }
+.krishi-ai-camera-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 9px; color: #fff; background: #14251b99; font-size: 11px; }
+.krishi-ai-camera-message { margin: 0; color: #a44c3f; font-size: 11px; line-height: 1.4; }
+.krishi-ai-camera-capture, .krishi-ai-camera-switch { min-height: 42px; border: 0; border-radius: 11px; font-size: 12px; font-weight: 700; }
+.krishi-ai-camera-capture { color: #fff; background: #315d3d; }
+.krishi-ai-camera-capture:hover:not(:disabled) { background: #244b32; }
+.krishi-ai-camera-switch { color: #55704f; background: #edf3e8; }
+.krishi-ai-camera-capture:disabled, .krishi-ai-camera-switch:disabled { cursor: not-allowed; opacity: .55; }
 .krishi-ai-compose { display: flex; align-items: center; gap: 8px; margin: 0 12px; padding: 7px; border: 1px solid #e1e8dc; border-radius: 15px; background: #fff; }
 .krishi-ai-compose input { min-width: 0; flex: 1; padding: 9px 2px; border: 0; outline: 0; color: #314538; background: transparent; font-size: 12px; }
 .krishi-ai-compose input:focus-visible { outline: 0; }
 .krishi-ai-compose input::placeholder { color: #9aa59a; }
-.krishi-ai-mic, .krishi-ai-photo, .krishi-ai-send { min-width: 44px; height: 44px; border: 0; border-radius: 12px; }
+.krishi-ai-mic, .krishi-ai-camera-trigger, .krishi-ai-photo, .krishi-ai-send { min-width: 44px; height: 44px; border: 0; border-radius: 12px; }
 .krishi-ai-mic { color: #55744f; background: #edf3e8; font-size: 19px; }
 .krishi-ai-mic.listening { color: #fff; background: #b65b48; animation: krishi-ai-pulse 1.3s ease-in-out infinite; }
-.krishi-ai-photo { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 5px; padding: 0 9px; color: #55744f; background: #edf3e8; font-size: 18px; }
-.krishi-ai-photo-label { font-size: 10px; font-weight: 600; }
-.krishi-ai-photo:disabled { cursor: not-allowed; opacity: .5; }
+.krishi-ai-camera-trigger, .krishi-ai-photo { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 5px; padding: 0 9px; color: #55744f; background: #edf3e8; font-size: 17px; }
+.krishi-ai-camera-label, .krishi-ai-photo-label { font-size: 10px; font-weight: 600; }
+.krishi-ai-camera-trigger:disabled, .krishi-ai-photo:disabled { cursor: not-allowed; opacity: .5; }
 .krishi-ai-send { min-width: 68px; padding: 0 10px; color: #fff; background: #315d3d; font-size: 12px; font-weight: 700; }
 .krishi-ai-send:disabled { cursor: not-allowed; opacity: .48; }
 .krishi-ai-language .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
@@ -1092,7 +1107,7 @@ td:first-child { color: #455b49; font-weight: 600; }
   .krishi-ai-voice-toggle { min-height: 34px; padding: 0 6px; font-size: 9px; }
   .krishi-ai-close { width: 32px; height: 34px; flex-basis: 32px; font-size: 23px; }
   .krishi-ai-quick-asks { padding: 7px 11px; }
-  .krishi-ai-photo-label { display: none; }
+  .krishi-ai-camera-label, .krishi-ai-photo-label { display: none; }
 }
 @media (max-width: 380px) {
   .krishi-ai-header { gap: 4px; padding: 8px; }
@@ -1104,6 +1119,9 @@ td:first-child { color: #455b49; font-weight: 600; }
   .krishi-ai-language select { max-width: 62px; padding: 0 3px; font-size: 9px; }
   .krishi-ai-voice-toggle { padding: 0 4px; font-size: 8px; }
   .krishi-ai-close { width: 28px; height: 30px; flex-basis: 28px; }
+  .krishi-ai-compose { gap: 5px; margin: 0 8px; padding: 5px; }
+  .krishi-ai-mic, .krishi-ai-camera-trigger, .krishi-ai-photo { width: 40px; min-width: 40px; height: 40px; padding: 0 5px; }
+  .krishi-ai-send { min-width: 58px; padding: 0 6px; font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .krishi-ai-fab, .krishi-ai-mic.listening, .krishi-ai-cursor, .krishi-ai-wave i { animation: none; transition: none; }
