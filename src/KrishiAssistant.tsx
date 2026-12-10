@@ -527,7 +527,7 @@ export default function KrishiAssistant({
                 key={question}
                 disabled={loading}
                 onClick={() => askSuggestedQuestion(question)}
-              >{question}</button>)}
+              ><span className="krishi-ai-suggestion-icon" aria-hidden="true">✨</span><span>{question}</span></button>)}
             </div>}
           </article>)}
           {loading && messages[messages.length - 1]?.text && <span className="krishi-ai-cursor" aria-hidden="true" />}
@@ -540,7 +540,7 @@ export default function KrishiAssistant({
             key={question}
             disabled={loading}
             onClick={() => askSuggestedQuestion(question)}
-          >{question}</button>)}
+          ><span className="krishi-ai-suggestion-icon" aria-hidden="true">✨</span><span>{question}</span></button>)}
         </div>}
         <form className="krishi-ai-compose" onSubmit={(event) => void sendQuestion(event)}>
           <button
