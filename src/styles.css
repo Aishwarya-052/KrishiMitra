@@ -1041,8 +1041,11 @@ td:first-child { color: #455b49; font-weight: 600; }
 .krishi-ai-suggestion-icon { flex: 0 0 auto; color: #71896b; }
 .krishi-ai-suggestion:hover:not(:disabled) { border-color: #b8cdb2; background: #eaf1e4; }
 .krishi-ai-suggestion:disabled { cursor: not-allowed; opacity: .58; }
+.krishi-ai-message-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .krishi-ai-listen { display: inline-flex; min-height: 29px; align-items: center; gap: 6px; padding: 0 8px; border: 1px solid #e4e9df; border-radius: 8px; color: #55704f; background: #f7f9f4; font-size: 10px; font-weight: 700; }
 .krishi-ai-listen:hover { background: #edf3e8; }
+.krishi-ai-share { display: inline-flex; min-height: 29px; align-items: center; padding: 0 8px; border: 1px solid #dfe8d8; border-radius: 8px; color: #55704f; background: #f7f9f4; font-size: 10px; font-weight: 700; text-decoration: none; }
+.krishi-ai-share:hover { background: #edf3e8; }
 .krishi-ai-wave { display: inline-flex; height: 13px; align-items: center; gap: 2px; }
 .krishi-ai-wave i { display: block; width: 2px; height: 5px; border-radius: 2px; background: currentColor; animation: krishi-ai-wave .55s ease-in-out infinite alternate; }
 .krishi-ai-wave i:nth-child(2) { animation-delay: .18s; }
@@ -1050,13 +1053,22 @@ td:first-child { color: #455b49; font-weight: 600; }
 .krishi-ai-thinking { color: #87958a; }
 .krishi-ai-cursor { width: 6px; height: 17px; margin: -4px 0 0 9px; border-radius: 2px; background: #638668; animation: krishi-ai-blink 1s steps(2, start) infinite; }
 .krishi-ai-error { margin: 0 14px 8px; color: #a44c3f; font-size: 11px; line-height: 1.5; }
+.krishi-ai-image-status { margin: 0 14px 7px; color: #788a78; font-size: 10px; }
+.krishi-ai-image-preview { display: flex; align-items: center; gap: 9px; margin: 0 12px 8px; padding: 6px; border: 1px solid #e1e8dc; border-radius: 12px; color: #526654; background: #fff; font-size: 11px; }
+.krishi-ai-image-preview img { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 8px; object-fit: cover; }
+.krishi-ai-image-preview > span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.krishi-ai-image-preview button { width: 32px; height: 32px; flex: 0 0 32px; border: 0; border-radius: 9px; color: #6a796c; background: #f1f5ed; font-size: 20px; }
+.krishi-ai-file-input { display: none; }
 .krishi-ai-compose { display: flex; align-items: center; gap: 8px; margin: 0 12px; padding: 7px; border: 1px solid #e1e8dc; border-radius: 15px; background: #fff; }
 .krishi-ai-compose input { min-width: 0; flex: 1; padding: 9px 2px; border: 0; outline: 0; color: #314538; background: transparent; font-size: 12px; }
 .krishi-ai-compose input:focus-visible { outline: 0; }
 .krishi-ai-compose input::placeholder { color: #9aa59a; }
-.krishi-ai-mic, .krishi-ai-send { min-width: 44px; height: 44px; border: 0; border-radius: 12px; }
+.krishi-ai-mic, .krishi-ai-photo, .krishi-ai-send { min-width: 44px; height: 44px; border: 0; border-radius: 12px; }
 .krishi-ai-mic { color: #55744f; background: #edf3e8; font-size: 19px; }
 .krishi-ai-mic.listening { color: #fff; background: #b65b48; animation: krishi-ai-pulse 1.3s ease-in-out infinite; }
+.krishi-ai-photo { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 5px; padding: 0 9px; color: #55744f; background: #edf3e8; font-size: 18px; }
+.krishi-ai-photo-label { font-size: 10px; font-weight: 600; }
+.krishi-ai-photo:disabled { cursor: not-allowed; opacity: .5; }
 .krishi-ai-send { min-width: 68px; padding: 0 10px; color: #fff; background: #315d3d; font-size: 12px; font-weight: 700; }
 .krishi-ai-send:disabled { cursor: not-allowed; opacity: .48; }
 .krishi-ai-language .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
@@ -1078,6 +1090,7 @@ td:first-child { color: #455b49; font-weight: 600; }
   .krishi-ai-voice-toggle { min-height: 34px; padding: 0 6px; font-size: 9px; }
   .krishi-ai-close { width: 32px; height: 34px; flex-basis: 32px; font-size: 23px; }
   .krishi-ai-quick-asks { padding: 7px 11px; }
+  .krishi-ai-photo-label { display: none; }
 }
 @media (max-width: 380px) {
   .krishi-ai-header { gap: 4px; padding: 8px; }

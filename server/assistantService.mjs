@@ -9,8 +9,8 @@ const languageNames = {
   mr: "Marathi",
 };
 
-function getSystemInstruction(language) {
-  return [
+function getSystemInstruction(language, hasImage) {
+  const instructions = [
     "You are KrishiMitra AI, a helpful, friendly, and respectful agricultural advisor for Indian farmers.",
     `The user's currently selected app language is ${languageNames[language]}. Reply in that language by default.`,
     "If the user's latest message is clearly written or transcribed in another language supported by KrishiMitra (English, Kannada, Hindi, Telugu, Tamil, or Marathi), reply in the exact language they used instead.",
@@ -18,7 +18,15 @@ function getSystemInstruction(language) {
     "Keep answers concise: 2–4 short sentences, practical, natural for spoken audio, and easy to understand aloud.",
     "Do not use markdown or markdown symbols, including asterisks, headings, hyphens, or bullet points.",
     "Give actionable farming advice relevant to the user's location when known; otherwise provide broadly useful Indian farming guidance.",
-  ].join(" ");
+  ];
+  if (hasImage) {
+    instructions.push(
+      "For a crop photo, act as an expert but careful crop doctor: identify the crop and visible pest, disease, or nutrient issue only when reasonably clear, and state uncertainty when it is not.",
+      "Give a practical organic remedy. Give a chemical option and dosage per liter only when the exact product and label rate can be identified reliably; never guess or invent a dose. Otherwise tell the farmer to follow the product label and confirm the product and rate with a local KVK or agriculture officer.",
+      "For any chemical option, remind the farmer to follow label precautions and protective equipment. Keep the image assessment to 3–4 short spoken sentences in the active language, with no markdown.",
+    );
+  }
+  return instructions.join(" ");
 }
 
 export async function handleAssistantRequest(request, apiKey) {
@@ -40,7 +48,14 @@ export async function handleAssistantRequest(request, apiKey) {
   if (!messages) {
     return jsonResponse({ error: "invalid_request" }, 400);
   }
-  const language = Object.hasOwn(languageNames, payload.language) ? payload.language : "en";
+  const requestedLanguage = payload?.language ?? payload?.lang;
+  const language = typeof requestedLanguage === "string" && Object.hasOwn(languageNames, requestedLanguage)
+    ? requestedLanguage
+    : "en";
+  const image = normalizeImage(payload?.image);
+  if (payload?.image !== undefined && !image) {
+    return jsonResponse({ error: "invalid_request" }, 400);
+  }
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
@@ -49,11 +64,14 @@ export async function handleAssistantRequest(request, apiKey) {
         const ai = new GoogleGenAI({ apiKey });
         const response = await ai.models.generateContentStream({
           model: "gemini-3.5-flash-lite",
-          contents: messages.map(({ role, text }) => ({
+          contents: messages.map(({ role, text }, index) => ({
             role: role === "assistant" ? "model" : "user",
-            parts: [{ text }],
+            parts: [
+              { text },
+              ...(image && index === messages.length - 1 ? [{ inlineData: image }] : []),
+            ],
           })),
-          config: { systemInstruction: getSystemInstruction(language), temperature: 0.6 },
+          config: { systemInstruction: getSystemInstruction(language, Boolean(image)), temperature: 0.6 },
         });
 
         for await (const chunk of response) {
@@ -83,13 +101,16 @@ export async function handleAssistantRequest(request, apiKey) {
 }
 
 function normalizeMessages(payload) {
-  if (!payload || !Array.isArray(payload.messages) || payload.messages.length < 1 || payload.messages.length > 16) {
+  const sourceMessages = Array.isArray(payload?.messages)
+    ? payload.messages
+    : typeof payload?.message === "string" ? [{ role: "user", text: payload.message }] : null;
+  if (!sourceMessages || sourceMessages.length < 1 || sourceMessages.length > 16) {
     return null;
   }
 
   const messages = [];
   let totalLength = 0;
-  for (const message of payload.messages) {
+  for (const message of sourceMessages) {
     if (!message || (message.role !== "user" && message.role !== "assistant") || typeof message.text !== "string") {
       return null;
     }
@@ -103,6 +124,32 @@ function normalizeMessages(payload) {
   if (messages[0].role !== "user") return null;
   if (messages[messages.length - 1].role !== "user") return null;
   return messages;
+}
+
+function normalizeImage(image) {
+  if (!image || typeof image !== "object" || Array.isArray(image)) return null;
+
+  let data = image.data;
+  let mimeType = image.mimeType;
+  if (typeof data !== "string") return null;
+
+  const dataUrl = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/u.exec(data);
+  if (dataUrl) {
+    if (typeof mimeType === "string" && mimeType !== dataUrl[1]) return null;
+    mimeType = dataUrl[1];
+    data = dataUrl[2];
+  }
+
+  if (
+    typeof mimeType !== "string"
+    || !["image/jpeg", "image/png", "image/webp"].includes(mimeType)
+    || data.length === 0
+    || data.length > 3_900_000
+    || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u.test(data)
+  ) {
+    return null;
+  }
+  return { data, mimeType };
 }
 
 function jsonResponse(payload, status) {

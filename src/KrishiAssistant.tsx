@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createSpeechPlayer } from "./speech";
 
 type Language = "en" | "kn" | "hi" | "te" | "ta" | "mr";
 type FollowUpTopic = "weather" | "inputs" | "pests" | "market" | "general";
 type Message = { id: number; role: "user" | "assistant"; text: string; followUpTopic?: FollowUpTopic };
+type PreparedImage = { preview: string; data: string; mimeType: "image/jpeg" };
 type RecognitionResult = { isFinal: boolean; 0: { transcript: string } };
 type RecognitionEvent = Event & { results: ArrayLike<RecognitionResult> };
 type RecognitionErrorEvent = Event & { error: string };
@@ -34,6 +35,60 @@ const languageOptions: { code: Language; name: string; locale: string }[] = [
 const localeForLanguage = (language: Language) =>
   languageOptions.find((option) => option.code === language)?.locale ?? "en-IN";
 
+const MAX_COMPRESSED_IMAGE_DATA_URL_LENGTH = 3_800_000;
+
+async function prepareImage(file: File): Promise<PreparedImage> {
+  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const loadedImage = new Image();
+    loadedImage.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(loadedImage);
+    };
+    loadedImage.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("The selected image could not be decoded."));
+    };
+    loadedImage.src = objectUrl;
+  });
+  const sourceWidth = image.naturalWidth;
+  const sourceHeight = image.naturalHeight;
+  if (!sourceWidth || !sourceHeight) throw new Error("The selected image has invalid dimensions.");
+
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Canvas image compression is unavailable.");
+
+  let scale = Math.min(1, 1024 / Math.max(sourceWidth, sourceHeight));
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    canvas.width = Math.max(1, Math.round(sourceWidth * scale));
+    canvas.height = Math.max(1, Math.round(sourceHeight * scale));
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const preview = canvas.toDataURL("image/jpeg", 0.75);
+    if (!preview.startsWith("data:image/jpeg;base64,")) {
+      throw new Error("The selected image could not be encoded as JPEG.");
+    }
+    if (preview.length <= MAX_COMPRESSED_IMAGE_DATA_URL_LENGTH) {
+      return {
+        preview,
+        data: preview.slice("data:image/jpeg;base64,".length),
+        mimeType: "image/jpeg",
+      };
+    }
+    scale *= 0.8;
+  }
+  throw new Error("The selected image is too large after compression.");
+}
+
+function whatsappShareUrl(text: string) {
+  const cleanText = text
+    .replace(/\*\*/gu, "")
+    .replace(/(^|\n)\s*#{1,6}\s*/gu, "$1")
+    .replace(/(^|\n)\s*[-*]\s+/gu, "$1")
+    .trim();
+  return `https://wa.me/?text=${encodeURIComponent(`${cleanText}\n\n— ಕೃಷಿಮಿತ್ರ AI (KrishiMitra)`)}`;
+}
+
 const copy = {
   en: {
     title: "KrishiMitra AI", subtitle: "Ask a farming question", fab: "Ask KrishiMitra AI",
@@ -47,6 +102,12 @@ const copy = {
     microphoneError: "Allow microphone access and try again.", voiceOn: "🔊 Voice On", mute: "🔇 Mute",
     listen: "🔊 Listen", stop: "⏹ Stop", language: "AI language",
     quickAskLabel: "Suggested questions", followUpLabel: "Follow-up questions",
+    photoLabel: "Photo",
+    uploadImage: "Camera or upload image", selectedImage: "Selected crop photo",
+    removeImage: "Remove photo", imageProcessing: "Preparing photo…",
+    imageError: "Could not read or compress this photo. Try a JPEG, PNG, or WebP image.",
+    imagePrompt: "Please inspect this crop photo and identify any visible issue.",
+    shareWhatsapp: "📤 Share on WhatsApp",
   },
   kn: {
     title: "ಕೃಷಿಮಿತ್ರ AI", subtitle: "ಕೃಷಿ ಪ್ರಶ್ನೆಗಳನ್ನು ಕೇಳಿ", fab: "ಕೃಷಿಮಿತ್ರ AI ಕೇಳಿ",
@@ -61,6 +122,12 @@ const copy = {
     microphoneError: "ಮೈಕ್ರೊಫೋನ್ ಅನುಮತಿ ನೀಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", voiceOn: "🔊 ಧ್ವನಿ ಆನ್",
     mute: "🔇 ಮ್ಯೂಟ್", listen: "🔊 ಕೇಳಿ", stop: "⏹ ನಿಲ್ಲಿಸಿ", language: "AI ಭಾಷೆ",
     quickAskLabel: "ಸೂಚಿಸಿದ ಪ್ರಶ್ನೆಗಳು", followUpLabel: "ಮುಂದಿನ ಪ್ರಶ್ನೆಗಳು",
+    photoLabel: "ಚಿತ್ರ",
+    uploadImage: "ಕ್ಯಾಮೆರಾ / ಚಿತ್ರ ಸೇರಿಸಿ", selectedImage: "ಆಯ್ಕೆ ಮಾಡಿದ ಬೆಳೆ ಚಿತ್ರ",
+    removeImage: "ಚಿತ್ರ ತೆಗೆದುಹಾಕಿ", imageProcessing: "ಚಿತ್ರ ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ…",
+    imageError: "ಚಿತ್ರವನ್ನು ಓದಲು ಅಥವಾ ಕುಗ್ಗಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. JPEG, PNG ಅಥವಾ WebP ಚಿತ್ರ ಪ್ರಯತ್ನಿಸಿ.",
+    imagePrompt: "ಈ ಬೆಳೆ ಚಿತ್ರದ ಪರಿಶೀಲನೆ ಮಾಡಿ, ಕಾಣುವ ಸಮಸ್ಯೆಯನ್ನು ಗುರುತಿಸಿ.",
+    shareWhatsapp: "📤 WhatsApp ಮೂಲಕ ಹಂಚಿ",
   },
   hi: {
     title: "कृषिमित्र AI", subtitle: "खेती से जुड़ा सवाल पूछें", fab: "कृषिमित्र AI से पूछें",
@@ -75,6 +142,12 @@ const copy = {
     microphoneError: "माइक्रोफ़ोन की अनुमति दें और फिर कोशिश करें।", voiceOn: "🔊 आवाज़ चालू",
     mute: "🔇 म्यूट", listen: "🔊 सुनें", stop: "⏹ रोकें", language: "AI भाषा",
     quickAskLabel: "सुझाए गए सवाल", followUpLabel: "आगे के सवाल",
+    photoLabel: "फ़ोटो",
+    uploadImage: "कैमरा / तस्वीर जोड़ें", selectedImage: "चुनी गई फसल की तस्वीर",
+    removeImage: "तस्वीर हटाएँ", imageProcessing: "तस्वीर तैयार हो रही है…",
+    imageError: "तस्वीर पढ़ या छोटा नहीं कर सके। JPEG, PNG या WebP तस्वीर आज़माएँ।",
+    imagePrompt: "इस फसल की तस्वीर देखकर दिखाई देने वाली समस्या पहचानें।",
+    shareWhatsapp: "📤 WhatsApp पर साझा करें",
   },
   te: {
     title: "కృషిమిత్ర AI", subtitle: "వ్యవసాయ ప్రశ్న అడగండి", fab: "కృషిమిత్ర AIని అడగండి",
@@ -89,6 +162,12 @@ const copy = {
     microphoneError: "మైక్రోఫోన్ అనుమతి ఇచ్చి మళ్లీ ప్రయత్నించండి.", voiceOn: "🔊 వాయిస్ ఆన్",
     mute: "🔇 మ్యూట్", listen: "🔊 వినండి", stop: "⏹ ఆపండి", language: "AI భాష",
     quickAskLabel: "సూచించిన ప్రశ్నలు", followUpLabel: "తదుపరి ప్రశ్నలు",
+    photoLabel: "చిత్రం",
+    uploadImage: "కెమెరా / చిత్రాన్ని జోడించండి", selectedImage: "ఎంచుకున్న పంట చిత్రం",
+    removeImage: "చిత్రాన్ని తీసివేయండి", imageProcessing: "చిత్రాన్ని సిద్ధం చేస్తోంది…",
+    imageError: "చిత్రాన్ని చదవడం లేదా చిన్నదిగా చేయడం సాధ్యం కాలేదు. JPEG, PNG లేదా WebP చిత్రాన్ని ప్రయత్నించండి.",
+    imagePrompt: "ఈ పంట చిత్రాన్ని పరిశీలించి కనిపించే సమస్యను గుర్తించండి.",
+    shareWhatsapp: "📤 WhatsAppలో పంచుకోండి",
   },
   ta: {
     title: "கிருஷிமித்ரா AI", subtitle: "விவசாயக் கேள்வியைக் கேளுங்கள்", fab: "கிருஷிமித்ரா AI-யைக் கேளுங்கள்",
@@ -103,6 +182,12 @@ const copy = {
     microphoneError: "ஒலிவாங்கி அனுமதியை வழங்கி மீண்டும் முயற்சிக்கவும்.", voiceOn: "🔊 குரல் இயக்கு",
     mute: "🔇 ஒலியடக்கு", listen: "🔊 கேளுங்கள்", stop: "⏹ நிறுத்து", language: "AI மொழி",
     quickAskLabel: "பரிந்துரைக்கப்பட்ட கேள்விகள்", followUpLabel: "தொடர்புடைய கேள்விகள்",
+    photoLabel: "படம்",
+    uploadImage: "கேமரா / படத்தைச் சேர்க்கவும்", selectedImage: "தேர்ந்தெடுத்த பயிர்ப் படம்",
+    removeImage: "படத்தை அகற்று", imageProcessing: "படம் தயாராகிறது…",
+    imageError: "படத்தைப் படிக்கவோ சுருக்கவோ முடியவில்லை. JPEG, PNG அல்லது WebP படத்தை முயற்சிக்கவும்.",
+    imagePrompt: "இந்தப் பயிர்ப் படத்தைப் பார்த்து தெரியும் சிக்கலைக் கண்டறியுங்கள்.",
+    shareWhatsapp: "📤 WhatsApp-ல் பகிரவும்",
   },
   mr: {
     title: "कृषिमित्र AI", subtitle: "शेतीविषयी प्रश्न विचारा", fab: "कृषिमित्र AI ला विचारा",
@@ -117,6 +202,12 @@ const copy = {
     microphoneError: "मायक्रोफोनची परवानगी द्या आणि पुन्हा प्रयत्न करा.", voiceOn: "🔊 आवाज सुरू",
     mute: "🔇 म्यूट", listen: "🔊 ऐका", stop: "⏹ थांबवा", language: "AI भाषा",
     quickAskLabel: "सुचवलेले प्रश्न", followUpLabel: "पुढील प्रश्न",
+    photoLabel: "फोटो",
+    uploadImage: "कॅमेरा / फोटो जोडा", selectedImage: "निवडलेला पिकाचा फोटो",
+    removeImage: "फोटो काढा", imageProcessing: "फोटो तयार करत आहे…",
+    imageError: "फोटो वाचता किंवा लहान करता आला नाही. JPEG, PNG किंवा WebP फोटो वापरून पाहा.",
+    imagePrompt: "या पिकाच्या फोटोचे निरीक्षण करून दिसणारी समस्या ओळखा.",
+    shareWhatsapp: "📤 WhatsApp वर शेअर करा",
   },
 } satisfies Record<Language, Record<string, string>>;
 
@@ -231,11 +322,15 @@ export default function KrishiAssistant({
   const [loading, setLoading] = useState(false);
   const [listening, setListening] = useState(false);
   const [speakingMessageId, setSpeakingMessageId] = useState<number | null>(null);
+  const [selectedImage, setSelectedImage] = useState<PreparedImage | null>(null);
+  const [compressingImage, setCompressingImage] = useState(false);
   const [error, setError] = useState("");
   const panelRef = useRef<HTMLElement>(null);
   const fabRef = useRef<HTMLButtonElement>(null);
   const transcriptRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<Recognition | null>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const imageSelectionId = useRef(0);
   const messageId = useRef(0);
   const voiceEnabledRef = useRef(true);
   const speechPlayerRef = useRef<ReturnType<typeof createSpeechPlayer> | null>(null);
@@ -292,7 +387,7 @@ export default function KrishiAssistant({
   function keepFocusInDialog(event: ReactKeyboardEvent<HTMLElement>) {
     if (event.key !== "Tab" || !panelRef.current) return;
     const focusable = panelRef.current.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
     );
     if (!focusable.length) return;
     const first = focusable[0];
@@ -366,15 +461,45 @@ export default function KrishiAssistant({
     void speechPlayerRef.current?.play(message.text, message.id);
   }
 
+  function handleImageSelection(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+
+    const selectionId = ++imageSelectionId.current;
+    setSelectedImage(null);
+    setCompressingImage(true);
+    setError("");
+    void prepareImage(file)
+      .then((image) => {
+        if (imageSelectionId.current === selectionId) setSelectedImage(image);
+      })
+      .catch((caught) => {
+        console.error("Could not prepare the selected crop image.", caught);
+        if (imageSelectionId.current === selectionId) setError(strings.imageError);
+      })
+      .finally(() => {
+        if (imageSelectionId.current === selectionId) setCompressingImage(false);
+      });
+  }
+
+  function removeSelectedImage() {
+    imageSelectionId.current += 1;
+    setSelectedImage(null);
+    setCompressingImage(false);
+    if (imageInputRef.current) imageInputRef.current.value = "";
+  }
+
   async function sendQuestion(event?: FormEvent, suggestedQuestion?: string) {
     event?.preventDefault();
-    const question = (suggestedQuestion ?? input).trim();
-    if (!question || loading) return;
+    const question = (suggestedQuestion ?? input).trim() || (selectedImage ? strings.imagePrompt : "");
+    if (!question || loading || compressingImage) return;
 
     recognitionRef.current?.stop();
     setListening(false);
     setError("");
     setInput("");
+    const imageToSend = selectedImage;
     const userMessage: Message = { id: ++messageId.current, role: "user", text: question };
     const reply: Message = { id: ++messageId.current, role: "assistant", text: "" };
     setMessages((current) => [...current, userMessage, reply]);
@@ -387,7 +512,11 @@ export default function KrishiAssistant({
       const response = await fetch("/api/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: history, language: assistantLanguage }),
+        body: JSON.stringify({
+          messages: history,
+          language: assistantLanguage,
+          ...(imageToSend ? { image: { data: imageToSend.data, mimeType: imageToSend.mimeType } } : {}),
+        }),
       });
       if (!response.ok) {
         const payload = await response.json().catch(() => null) as { error?: string } | null;
@@ -429,6 +558,7 @@ export default function KrishiAssistant({
         setError(strings.assistantError);
         setMessages((current) => current.filter((message) => message.id !== reply.id));
       } else {
+        if (imageToSend) setSelectedImage(null);
         const followUpTopic = getFollowUpTopic(`${question} ${completeReply}`);
         setMessages((current) => current.map((message) =>
           message.id === reply.id ? { ...message, text: completeReply, followUpTopic } : message,
@@ -473,6 +603,14 @@ export default function KrishiAssistant({
     {open && <div className="krishi-ai-backdrop" onMouseDown={(event) => {
       if (event.target === event.currentTarget) closeAssistant();
     }}>
+      <input
+        ref={imageInputRef}
+        className="krishi-ai-file-input"
+        type="file"
+        accept="image/*"
+        onChange={handleImageSelection}
+        aria-label={strings.uploadImage}
+      />
       <section
         className="krishi-ai-dialog"
         id="krishi-ai-dialog"
@@ -517,9 +655,14 @@ export default function KrishiAssistant({
           </article>
           {messages.map((message) => <article className={`krishi-ai-message ${message.role}`} key={message.id} lang={message.role === "assistant" ? locale : undefined}>
             {message.text ? <p>{message.text}</p> : <p className="krishi-ai-thinking">{strings.typing}</p>}
-            {message.role === "assistant" && message.text && <button type="button" className="krishi-ai-listen" onClick={() => toggleSpeech(message)}>
-              {speakingMessageId === message.id ? <><span className="krishi-ai-wave" aria-hidden="true"><i /><i /><i /></span>{strings.stop}</> : strings.listen}
-            </button>}
+            {message.role === "assistant" && message.text && <div className="krishi-ai-message-actions">
+              <button type="button" className="krishi-ai-listen" onClick={() => toggleSpeech(message)}>
+                {speakingMessageId === message.id ? <><span className="krishi-ai-wave" aria-hidden="true"><i /><i /><i /></span>{strings.stop}</> : strings.listen}
+              </button>
+              <a className="krishi-ai-share" href={whatsappShareUrl(message.text)} target="_blank" rel="noopener noreferrer">
+                {strings.shareWhatsapp}
+              </a>
+            </div>}
             {message.role === "assistant" && message.followUpTopic && <div className="krishi-ai-suggestions krishi-ai-followups" role="group" aria-label={strings.followUpLabel}>
               {followUpQuestions[assistantLanguage][message.followUpTopic].map((question) => <button
                 type="button"
@@ -542,6 +685,12 @@ export default function KrishiAssistant({
             onClick={() => askSuggestedQuestion(question)}
           ><span className="krishi-ai-suggestion-icon" aria-hidden="true">✨</span><span>{question}</span></button>)}
         </div>}
+        {compressingImage && <p className="krishi-ai-image-status" role="status">{strings.imageProcessing}</p>}
+        {selectedImage && <div className="krishi-ai-image-preview">
+          <img src={selectedImage.preview} alt={strings.selectedImage} />
+          <span>{strings.selectedImage}</span>
+          <button type="button" onClick={removeSelectedImage} aria-label={strings.removeImage}>×</button>
+        </div>}
         <form className="krishi-ai-compose" onSubmit={(event) => void sendQuestion(event)}>
           <button
             type="button"
@@ -550,6 +699,14 @@ export default function KrishiAssistant({
             aria-label={listening ? strings.stopListening : strings.mic}
             aria-pressed={listening}
           >{listening ? "■" : "🎙"}</button>
+          <button
+            type="button"
+            className="krishi-ai-photo"
+            onClick={() => imageInputRef.current?.click()}
+            aria-label={strings.uploadImage}
+            title={strings.uploadImage}
+            disabled={loading || compressingImage}
+          ><span aria-hidden="true">📷</span><span className="krishi-ai-photo-label">{strings.photoLabel}</span></button>
           <input
             value={input}
             onChange={(event) => setInput(event.target.value)}
@@ -557,7 +714,7 @@ export default function KrishiAssistant({
             aria-label={strings.placeholder}
             disabled={loading}
           />
-          <button type="submit" className="krishi-ai-send" disabled={!input.trim() || loading}>{strings.send}</button>
+          <button type="submit" className="krishi-ai-send" disabled={(!input.trim() && !selectedImage) || loading || compressingImage}>{strings.send}</button>
         </form>
       </section>
     </div>}
