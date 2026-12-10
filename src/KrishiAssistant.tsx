@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as Reac
 import { createSpeechPlayer } from "./speech";
 
 type Language = "en" | "kn" | "hi" | "te" | "ta" | "mr";
-type Message = { id: number; role: "user" | "assistant"; text: string };
+type FollowUpTopic = "weather" | "inputs" | "pests" | "market" | "general";
+type Message = { id: number; role: "user" | "assistant"; text: string; followUpTopic?: FollowUpTopic };
 type RecognitionResult = { isFinal: boolean; 0: { transcript: string } };
 type RecognitionEvent = Event & { results: ArrayLike<RecognitionResult> };
 type RecognitionErrorEvent = Event & { error: string };
@@ -45,6 +46,7 @@ const copy = {
     missingKey: "The AI service is not configured. An administrator must set GEMINI_API_KEY.",
     microphoneError: "Allow microphone access and try again.", voiceOn: "🔊 Voice On", mute: "🔇 Mute",
     listen: "🔊 Listen", stop: "⏹ Stop", language: "AI language",
+    quickAskLabel: "Suggested questions", followUpLabel: "Follow-up questions",
   },
   kn: {
     title: "ಕೃಷಿಮಿತ್ರ AI", subtitle: "ಕೃಷಿ ಪ್ರಶ್ನೆಗಳನ್ನು ಕೇಳಿ", fab: "ಕೃಷಿಮಿತ್ರ AI ಕೇಳಿ",
@@ -58,6 +60,7 @@ const copy = {
     missingKey: "AI ಸೇವೆ ಸಿದ್ಧವಾಗಿಲ್ಲ. ನಿರ್ವಾಹಕರು GEMINI_API_KEY ಹೊಂದಿಸಬೇಕು.",
     microphoneError: "ಮೈಕ್ರೊಫೋನ್ ಅನುಮತಿ ನೀಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", voiceOn: "🔊 ಧ್ವನಿ ಆನ್",
     mute: "🔇 ಮ್ಯೂಟ್", listen: "🔊 ಕೇಳಿ", stop: "⏹ ನಿಲ್ಲಿಸಿ", language: "AI ಭಾಷೆ",
+    quickAskLabel: "ಸೂಚಿಸಿದ ಪ್ರಶ್ನೆಗಳು", followUpLabel: "ಮುಂದಿನ ಪ್ರಶ್ನೆಗಳು",
   },
   hi: {
     title: "कृषिमित्र AI", subtitle: "खेती से जुड़ा सवाल पूछें", fab: "कृषिमित्र AI से पूछें",
@@ -71,6 +74,7 @@ const copy = {
     missingKey: "AI सेवा तैयार नहीं है। व्यवस्थापक को GEMINI_API_KEY सेट करना होगा।",
     microphoneError: "माइक्रोफ़ोन की अनुमति दें और फिर कोशिश करें।", voiceOn: "🔊 आवाज़ चालू",
     mute: "🔇 म्यूट", listen: "🔊 सुनें", stop: "⏹ रोकें", language: "AI भाषा",
+    quickAskLabel: "सुझाए गए सवाल", followUpLabel: "आगे के सवाल",
   },
   te: {
     title: "కృషిమిత్ర AI", subtitle: "వ్యవసాయ ప్రశ్న అడగండి", fab: "కృషిమిత్ర AIని అడగండి",
@@ -84,6 +88,7 @@ const copy = {
     missingKey: "AI సేవ సిద్ధంగా లేదు. నిర్వాహకుడు GEMINI_API_KEY సెట్ చేయాలి.",
     microphoneError: "మైక్రోఫోన్ అనుమతి ఇచ్చి మళ్లీ ప్రయత్నించండి.", voiceOn: "🔊 వాయిస్ ఆన్",
     mute: "🔇 మ్యూట్", listen: "🔊 వినండి", stop: "⏹ ఆపండి", language: "AI భాష",
+    quickAskLabel: "సూచించిన ప్రశ్నలు", followUpLabel: "తదుపరి ప్రశ్నలు",
   },
   ta: {
     title: "கிருஷிமித்ரா AI", subtitle: "விவசாயக் கேள்வியைக் கேளுங்கள்", fab: "கிருஷிமித்ரா AI-யைக் கேளுங்கள்",
@@ -97,6 +102,7 @@ const copy = {
     missingKey: "AI சேவை அமைக்கப்படவில்லை. நிர்வாகி GEMINI_API_KEY-ஐ அமைக்க வேண்டும்.",
     microphoneError: "ஒலிவாங்கி அனுமதியை வழங்கி மீண்டும் முயற்சிக்கவும்.", voiceOn: "🔊 குரல் இயக்கு",
     mute: "🔇 ஒலியடக்கு", listen: "🔊 கேளுங்கள்", stop: "⏹ நிறுத்து", language: "AI மொழி",
+    quickAskLabel: "பரிந்துரைக்கப்பட்ட கேள்விகள்", followUpLabel: "தொடர்புடைய கேள்விகள்",
   },
   mr: {
     title: "कृषिमित्र AI", subtitle: "शेतीविषयी प्रश्न विचारा", fab: "कृषिमित्र AI ला विचारा",
@@ -110,10 +116,113 @@ const copy = {
     missingKey: "AI सेवा तयार नाही. प्रशासकाने GEMINI_API_KEY सेट करणे आवश्यक आहे.",
     microphoneError: "मायक्रोफोनची परवानगी द्या आणि पुन्हा प्रयत्न करा.", voiceOn: "🔊 आवाज सुरू",
     mute: "🔇 म्यूट", listen: "🔊 ऐका", stop: "⏹ थांबवा", language: "AI भाषा",
+    quickAskLabel: "सुचवलेले प्रश्न", followUpLabel: "पुढील प्रश्न",
   },
 } satisfies Record<Language, Record<string, string>>;
 
-export default function KrishiAssistant({ language }: { language: Language }) {
+const quickAskQuestions: Record<Language, string[]> = {
+  en: [
+    "What is today's weather and rain advice for my farm?",
+    "Which fertilizer is best for ragi or paddy right now?",
+    "How can I control leaf spot or crop pests?",
+    "What are the current mandi rates and profit tips?",
+  ],
+  kn: [
+    "ಇಂದಿನ ಹವಾಮಾನ ಮತ್ತು ಮಳೆ ಕುರಿತು ನನ್ನ ಹೊಲಕ್ಕೆ ಸಲಹೆ ನೀಡಿ",
+    "ರಾಗಿ ಅಥವಾ ಭತ್ತಕ್ಕೆ ಈಗ ಯಾವ ಗೊಬ್ಬರ ಉತ್ತಮ?",
+    "ಎಲೆ ಚುಕ್ಕೆ ರೋಗ ಅಥವಾ ಬೆಳೆ ಕೀಟಗಳನ್ನು ಹೇಗೆ ನಿಯಂತ್ರಿಸಲಿ?",
+    "ಈಗಿನ ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು ಮತ್ತು ಲಾಭದ ಸಲಹೆ ತಿಳಿಸಿ",
+  ],
+  hi: [
+    "आज के मौसम और बारिश के लिए मेरे खेत को क्या सलाह है?",
+    "रागी या धान के लिए अभी कौन-सी खाद अच्छी है?",
+    "पत्ती के धब्बे या फसल के कीटों को कैसे रोकूँ?",
+    "मंडी के आज के भाव और मुनाफ़े के उपाय क्या हैं?",
+  ],
+  te: [
+    "ఈరోజు వాతావరణం, వర్షం గురించి నా పొలానికి సలహా ఏమిటి?",
+    "రాగి లేదా వరికి ఇప్పుడు ఏ ఎరువు మంచిది?",
+    "ఆకు మచ్చ లేదా పంట పురుగులను ఎలా నియంత్రించాలి?",
+    "ప్రస్తుత మార్కెట్ ధరలు, లాభం పెంచే మార్గాలు ఏమిటి?",
+  ],
+  ta: [
+    "இன்றைய வானிலை மற்றும் மழைக்கு என் வயலுக்கான ஆலோசனை என்ன?",
+    "கேழ்வரகு அல்லது நெல்லுக்கு இப்போது எந்த உரம் சிறந்தது?",
+    "இலைப்புள்ளி நோய் அல்லது பயிர்ப் பூச்சிகளை எப்படிக் கட்டுப்படுத்துவது?",
+    "இன்றைய சந்தை விலை மற்றும் லாபத்திற்கான வழிகள் என்ன?",
+  ],
+  mr: [
+    "आजच्या हवामान आणि पावसासाठी माझ्या शेताला काय सल्ला आहे?",
+    "नाचणी किंवा भातासाठी सध्या कोणते खत चांगले?",
+    "पानांवरील ठिपके किंवा पिकावरील किडी कशा रोखू?",
+    "आजचे बाजारभाव आणि नफ्याचे उपाय काय आहेत?",
+  ],
+};
+
+const followUpQuestions: Record<Language, Record<FollowUpTopic, string[]>> = {
+  en: {
+    weather: ["Should I irrigate today?", "What should I do before heavy rain?"],
+    inputs: ["How much should I apply per acre?", "When should I apply the next dose?"],
+    pests: ["How can I identify it early?", "How do I stop it from spreading?"],
+    market: ["Should I sell now or wait?", "Which costs should I include in my profit?"],
+    general: ["What should I check this week?", "What is the next step for this crop?"],
+  },
+  kn: {
+    weather: ["ಇಂದು ನೀರು ಹಾಯಿಸಬೇಕೇ?", "ಭಾರಿ ಮಳೆಯ ಮೊದಲು ಏನು ಮಾಡಬೇಕು?"],
+    inputs: ["ಪ್ರತಿ ಎಕರೆಗೆ ಎಷ್ಟು ಹಾಕಬೇಕು?", "ಮುಂದಿನ ಬಾರಿ ಯಾವಾಗ ಹಾಕಬೇಕು?"],
+    pests: ["ಇದನ್ನು ಆರಂಭದಲ್ಲೇ ಹೇಗೆ ಗುರುತಿಸಲಿ?", "ಇದು ಹರಡುವುದನ್ನು ಹೇಗೆ ತಡೆಯಲಿ?"],
+    market: ["ಈಗ ಮಾರಬೇಕೇ ಅಥವಾ ಕಾಯಬೇಕೇ?", "ಲಾಭದ ಲೆಕ್ಕಕ್ಕೆ ಯಾವ ವೆಚ್ಚ ಸೇರಿಸಬೇಕು?"],
+    general: ["ಈ ವಾರ ಏನು ಪರಿಶೀಲಿಸಬೇಕು?", "ಈ ಬೆಳೆಗೆ ಮುಂದಿನ ಹಂತವೇನು?"],
+  },
+  hi: {
+    weather: ["क्या आज सिंचाई करूँ?", "भारी बारिश से पहले क्या करना चाहिए?"],
+    inputs: ["प्रति एकड़ कितनी मात्रा डालूँ?", "अगली बार कब डालना चाहिए?"],
+    pests: ["इसे शुरुआती अवस्था में कैसे पहचानूँ?", "इसे फैलने से कैसे रोकूँ?"],
+    market: ["अभी बेचूँ या इंतज़ार करूँ?", "मुनाफ़े में कौन-से खर्च जोड़ूँ?"],
+    general: ["इस हफ्ते क्या जाँचूँ?", "इस फसल के लिए अगला कदम क्या है?"],
+  },
+  te: {
+    weather: ["ఈరోజు నీరు పెట్టాలా?", "భారీ వర్షానికి ముందు ఏమి చేయాలి?"],
+    inputs: ["ఒక్కో ఎకరానికి ఎంత వేయాలి?", "తర్వాత ఎప్పుడు వేయాలి?"],
+    pests: ["దీన్ని మొదట్లోనే ఎలా గుర్తించాలి?", "ఇది వ్యాపించకుండా ఎలా ఆపాలి?"],
+    market: ["ఇప్పుడే అమ్మాలా లేదా వేచి ఉండాలా?", "లాభంలో ఏ ఖర్చులు కలపాలి?"],
+    general: ["ఈ వారం ఏమి పరిశీలించాలి?", "ఈ పంటకు తదుపరి చర్య ఏమిటి?"],
+  },
+  ta: {
+    weather: ["இன்று நீர் பாய்ச்சலாமா?", "கனமழைக்கு முன் என்ன செய்ய வேண்டும்?"],
+    inputs: ["ஏக்கருக்கு எவ்வளவு இட வேண்டும்?", "அடுத்த முறை எப்போது இட வேண்டும்?"],
+    pests: ["இதன் தொடக்க அறிகுறிகளை எப்படி கண்டறிவது?", "இது பரவாமல் எப்படி தடுப்பது?"],
+    market: ["இப்போது விற்கலாமா அல்லது காத்திருக்கலாமா?", "லாபக் கணக்கில் எந்தச் செலவுகளைச் சேர்க்க வேண்டும்?"],
+    general: ["இந்த வாரம் எதைச் சரிபார்க்க வேண்டும்?", "இந்தப் பயிருக்கு அடுத்த நடவடிக்கை என்ன?"],
+  },
+  mr: {
+    weather: ["आज सिंचन करावे का?", "मुसळधार पावसापूर्वी काय करावे?"],
+    inputs: ["प्रति एकर किती द्यावे?", "पुढची मात्रा कधी द्यावी?"],
+    pests: ["सुरुवातीची लक्षणे कशी ओळखू?", "याचा प्रसार कसा रोखू?"],
+    market: ["आता विकावे की थांबावे?", "नफ्याच्या हिशेबात कोणते खर्च धरावेत?"],
+    general: ["या आठवड्यात काय तपासावे?", "या पिकासाठी पुढची कृती काय?"],
+  },
+};
+
+const followUpTopicRules: [FollowUpTopic, RegExp][] = [
+  ["pests", /pest|disease|spot|insect|fung|blight|ಕೀಟ|ರೋಗ|ಚುಕ್ಕೆ|ಹುಳು|कीट|रोग|धब्ब|फफूंद|తెగులు|పురుగు|మచ్చ|நோய்|பூச்சி|புள்ளி|कीड|किड|ठिपक|बुरशी/iu],
+  ["market", /mandi|market|rate|price|profit|sell|ಮಾರುಕಟ್ಟೆ|ಬೆಲೆ|ಮಂಡಿ|ಲಾಭ|ಮಾರಾಟ|बाज़ार|मंडी|भाव|कीमत|मुनाफ़ा|ధర|లాభం|అమ్మ|சந்தை|விலை|லாப|விற்க|बाजार|दर|नफा|विक/iu],
+  ["weather", /weather|rain|forecast|irrigat|water|ಹವಾಮಾನ|ಮಳೆ|ನೀರಾವರಿ|ನೀರು|मौसम|बारिश|वर्षा|सिंचाई|వాతావరణం|వర్షం|నీరు|నీటిపారుదల|வானிலை|மழை|நீர்|நீர்ப்பாசனம்|हवामान|पाऊस|पर्जन्य|सिंचन/iu],
+  ["inputs", /fertiliz|manure|compost|soil|nutrient|seed|ಗೊಬ್ಬರ|ಮಣ್ಣು|ಪೋಷಕ|बीज|खाद|उर्वरक|मिट्टी|ఎరువు|నేల|పోషక|உரம்|மண்|ஊட்டச்சத்து|माती|खत|बियाणे/iu],
+];
+
+function getFollowUpTopic(text: string): FollowUpTopic {
+  const topic = followUpTopicRules.find(([, pattern]) => pattern.test(text));
+  return topic?.[0] ?? "general";
+}
+
+export default function KrishiAssistant({
+  language,
+  onLanguageChange,
+}: {
+  language: Language;
+  onLanguageChange: (language: Language) => void;
+}) {
   const [assistantLanguage, setAssistantLanguage] = useState(language);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [open, setOpen] = useState(false);
@@ -132,6 +241,7 @@ export default function KrishiAssistant({ language }: { language: Language }) {
   const speechPlayerRef = useRef<ReturnType<typeof createSpeechPlayer> | null>(null);
   const strings = copy[assistantLanguage];
   const locale = localeForLanguage(assistantLanguage);
+  const quickQuestions = quickAskQuestions[assistantLanguage];
 
   useEffect(() => setAssistantLanguage(language), [language]);
 
@@ -256,9 +366,9 @@ export default function KrishiAssistant({ language }: { language: Language }) {
     void speechPlayerRef.current?.play(message.text, message.id);
   }
 
-  async function sendQuestion(event?: FormEvent) {
+  async function sendQuestion(event?: FormEvent, suggestedQuestion?: string) {
     event?.preventDefault();
-    const question = input.trim();
+    const question = (suggestedQuestion ?? input).trim();
     if (!question || loading) return;
 
     recognitionRef.current?.stop();
@@ -318,9 +428,15 @@ export default function KrishiAssistant({ language }: { language: Language }) {
       if (!completeReply.trim()) {
         setError(strings.assistantError);
         setMessages((current) => current.filter((message) => message.id !== reply.id));
-      } else if (voiceEnabledRef.current) {
-        setSpeakingMessageId(reply.id);
-        void speechPlayerRef.current?.play(completeReply, reply.id);
+      } else {
+        const followUpTopic = getFollowUpTopic(`${question} ${completeReply}`);
+        setMessages((current) => current.map((message) =>
+          message.id === reply.id ? { ...message, text: completeReply, followUpTopic } : message,
+        ));
+        if (voiceEnabledRef.current) {
+          setSpeakingMessageId(reply.id);
+          void speechPlayerRef.current?.play(completeReply, reply.id);
+        }
       }
     } catch (caught) {
       console.error("Could not receive KrishiMitra AI response.", caught);
@@ -336,6 +452,11 @@ export default function KrishiAssistant({ language }: { language: Language }) {
     voiceEnabledRef.current = enabled;
     if (!enabled) speechPlayerRef.current?.stop();
     setVoiceEnabled(enabled);
+  }
+
+  function askSuggestedQuestion(question: string) {
+    setInput(question);
+    void sendQuestion(undefined, question);
   }
 
   return <>
@@ -370,7 +491,12 @@ export default function KrishiAssistant({ language }: { language: Language }) {
               <span className="sr-only">{strings.language}</span>
               <select
                 value={assistantLanguage}
-                onChange={(event) => setAssistantLanguage(event.target.value as Language)}
+                onChange={(event) => {
+                  const nextLanguage = languageOptions.find((option) => option.code === event.target.value)?.code;
+                  if (!nextLanguage) return;
+                  setAssistantLanguage(nextLanguage);
+                  onLanguageChange(nextLanguage);
+                }}
                 aria-label={strings.language}
               >
                 {languageOptions.map((option) => <option value={option.code} key={option.code}>{option.name}</option>)}
@@ -394,10 +520,28 @@ export default function KrishiAssistant({ language }: { language: Language }) {
             {message.role === "assistant" && message.text && <button type="button" className="krishi-ai-listen" onClick={() => toggleSpeech(message)}>
               {speakingMessageId === message.id ? <><span className="krishi-ai-wave" aria-hidden="true"><i /><i /><i /></span>{strings.stop}</> : strings.listen}
             </button>}
+            {message.role === "assistant" && message.followUpTopic && <div className="krishi-ai-suggestions krishi-ai-followups" role="group" aria-label={strings.followUpLabel}>
+              {followUpQuestions[assistantLanguage][message.followUpTopic].map((question) => <button
+                type="button"
+                className="krishi-ai-suggestion"
+                key={question}
+                disabled={loading}
+                onClick={() => askSuggestedQuestion(question)}
+              >{question}</button>)}
+            </div>}
           </article>)}
           {loading && messages[messages.length - 1]?.text && <span className="krishi-ai-cursor" aria-hidden="true" />}
         </div>
         {error && <p className="krishi-ai-error" role="status">{error}</p>}
+        {messages.length === 0 && <div className="krishi-ai-suggestions krishi-ai-quick-asks" role="group" aria-label={strings.quickAskLabel}>
+          {quickQuestions.map((question) => <button
+            type="button"
+            className="krishi-ai-suggestion"
+            key={question}
+            disabled={loading}
+            onClick={() => askSuggestedQuestion(question)}
+          >{question}</button>)}
+        </div>}
         <form className="krishi-ai-compose" onSubmit={(event) => void sendQuestion(event)}>
           <button
             type="button"

@@ -23,24 +23,50 @@ type Screen = "dashboard" | "weather" | "mandi" | "profit" | "smartFarm" | "irri
 type Language = "en" | "kn" | "hi" | "te" | "ta" | "mr";
 const stateLanguageMap: Record<string, Language> = {
   karnataka: "kn",
+  ka: "kn",
   telangana: "te",
+  tg: "te",
+  ts: "te",
   "andhra pradesh": "te",
+  ap: "te",
   "tamil nadu": "ta",
+  tn: "ta",
   puducherry: "ta",
+  py: "ta",
   maharashtra: "mr",
+  mh: "mr",
   goa: "mr",
+  ga: "mr",
   "uttar pradesh": "hi",
+  up: "hi",
   "madhya pradesh": "hi",
+  mp: "hi",
   bihar: "hi",
+  br: "hi",
   rajasthan: "hi",
+  rj: "hi",
   haryana: "hi",
+  hr: "hi",
   delhi: "hi",
+  dl: "hi",
   "national capital territory of delhi": "hi",
   "nct of delhi": "hi",
   chhattisgarh: "hi",
+  ct: "hi",
+  cg: "hi",
   jharkhand: "hi",
+  jh: "hi",
   uttarakhand: "hi",
+  uk: "hi",
+  ut: "hi",
   "himachal pradesh": "hi",
+  hp: "hi",
+  punjab: "hi",
+  pb: "hi",
+  "jammu and kashmir": "hi",
+  jk: "hi",
+  ladakh: "hi",
+  la: "hi",
 };
 const languageNativeNames: Record<Language, string> = {
   en: "English",
@@ -52,7 +78,7 @@ const languageNativeNames: Record<Language, string> = {
 };
 
 function languageForIndianState(stateName: string | null): Language {
-  return stateName ? stateLanguageMap[stateName.trim().toLowerCase()] ?? "en" : "en";
+  return stateName ? stateLanguageMap[stateName.trim().toLowerCase().replace(/^in-/u, "")] ?? "en" : "en";
 }
 
 type LocalizedCopy<T> = Partial<Record<Language, T>> & { en: T };
@@ -2032,6 +2058,7 @@ function App() {
   const [savedLanguagePreference] = useState(() => readSavedLanguagePreference(weatherLocation?.id ?? null));
   const [language, setLanguage] = useState<Language>(savedLanguagePreference.language);
   const manualLanguageOverride = useRef(savedLanguagePreference.manualOverride);
+  const initialLanguageController = useRef<AbortController | null>(null);
   const selectedLanguageLocationKey = useRef<string | null>(weatherLocation?.id ?? null);
   const lastAutoLanguageLocationKey = useRef<string | null>(null);
   const [autoLanguageNotice, setAutoLanguageNotice] = useState<{ language: Language; state: string } | null>(null);
@@ -2076,6 +2103,8 @@ function App() {
     }
   }, []);
   const selectLanguageManually = (nextLanguage: Language) => {
+    initialLanguageController.current?.abort();
+    initialLanguageController.current = null;
     manualLanguageOverride.current = true;
     setLanguage(nextLanguage);
     setAutoLanguageNotice(null);
@@ -2113,6 +2142,79 @@ function App() {
       applyLocationLanguage(weatherLocation.admin1, weatherLocation.id, weatherLocation.admin1 ?? weatherLocation.name);
     }
   }, [weatherLocation, applyLocationLanguage]);
+
+  useEffect(() => {
+    if (weatherLocation || manualLanguageOverride.current) return;
+
+    const controller = new AbortController();
+    initialLanguageController.current = controller;
+    let active = true;
+
+    function applyDetectedLanguage(stateName: string | null, countryCode: string | null, label: string) {
+      if (!active || controller.signal.aborted || manualLanguageOverride.current) return;
+      const state = countryCode && countryCode.toUpperCase() !== "IN" ? null : stateName;
+      const nextLanguage = languageForIndianState(state);
+      setLanguage(nextLanguage);
+      setAutoLanguageNotice({ language: nextLanguage, state: label });
+    }
+
+    async function detectByIp() {
+      const response = await fetch("https://ipapi.co/json/", { signal: controller.signal });
+      if (!response.ok) throw new Error(`IP geolocation failed with status ${response.status}.`);
+      const payload: unknown = await response.json();
+      if (!isLocationRecord(payload)) throw new Error("IP geolocation returned an invalid response.");
+
+      const countryCode = typeof payload.country_code === "string" ? payload.country_code.trim().toUpperCase() : "";
+      const region = typeof payload.region === "string" && payload.region.trim()
+        ? payload.region.trim()
+        : typeof payload.region_code === "string" ? payload.region_code.trim() : "";
+      const countryName = typeof payload.country_name === "string" ? payload.country_name.trim() : "";
+      if (!countryCode) throw new Error("IP geolocation did not provide a country code.");
+      applyDetectedLanguage(countryCode === "IN" ? region || null : null, countryCode, region || countryName || countryCode);
+    }
+
+    async function detectByGps() {
+      const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject(new Error("Geolocation is unavailable."));
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: false,
+          maximumAge: 600000,
+          timeout: 8000,
+        });
+      });
+      if (!active || controller.signal.aborted) return;
+      const place = await reverseGeocodeCoordinates(
+        position.coords.latitude,
+        position.coords.longitude,
+        controller.signal,
+      );
+      applyDetectedLanguage(place.state, place.weatherLocation.countryCode, place.state);
+    }
+
+    async function detectInitialLanguage() {
+      try {
+        await detectByGps();
+      } catch (gpsError) {
+        if (!active || controller.signal.aborted || manualLanguageOverride.current) return;
+        try {
+          await detectByIp();
+        } catch (ipError) {
+          if (controller.signal.aborted) return;
+          console.error("Could not detect a location for the initial app language.", { gpsError, ipError });
+        }
+      }
+    }
+
+    void detectInitialLanguage();
+    return () => {
+      active = false;
+      controller.abort();
+      if (initialLanguageController.current === controller) initialLanguageController.current = null;
+    };
+  }, [weatherLocation]);
 
   useEffect(() => {
     if (weatherLocation === null) {
@@ -2329,7 +2431,7 @@ function App() {
         <footer className="page-footer"><span>© 2026 KrishiMitra</span><span>{t("dashboardWeatherNote")}</span></footer>
       </main>
 
-      <KrishiAssistant language={language} />
+      <KrishiAssistant language={language} onLanguageChange={selectLanguageManually} />
 
       <nav className="mobile-nav" aria-label="Mobile navigation">
         {navItems.slice(0, 4).map((item) => (
