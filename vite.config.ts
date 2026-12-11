@@ -9,8 +9,8 @@ import { handleTtsRequest } from "./server/ttsService.mjs";
 
 const pwaStaticFiles = [
   "manifest.webmanifest",
-  "icons/krishimitra-192.svg",
-  "icons/krishimitra-512.svg",
+  "icon-192.png",
+  "icon-512.png",
 ];
 
 function pwaPlugin() {
