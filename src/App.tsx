@@ -215,7 +215,8 @@ const text = {
     navMain: "Main", navFarmPlanners: "Farm planners", navCropSupport: "Crop Doctor & schemes",
     cropDoctor: "Crop Doctor", cropGuide: "A-Z Crop Guide", schemes: "Schemes & Subsidies",
     crops: "Crop suggestions", cropRotation: "Crop rotation planner", advisory: "Advisory chat", settings: "Settings",
-    greeting: "Good morning", welcome: "Your farm, one step ahead.", demo: "DEMO DATA",
+    greetingMorning: "Good morning ☀️", greetingAfternoon: "Good afternoon 🌤️", greetingEvening: "Good evening 🌙",
+    welcome: "Your farm, one step ahead.", demo: "DEMO DATA",
     demoNote: "Sample information for this prototype — not live or location-specific.",
     todayAt: "TODAY AT A GLANCE", weatherCard: "Weather outlook", marketCard: "Market snapshot",
     rainChance: "Chance of rain", humidity: "Humidity", viewWeather: "View weather",
@@ -484,7 +485,8 @@ const text = {
     navMain: "ಮುಖ್ಯ", navFarmPlanners: "ಕೃಷಿ ಯೋಜನೆ", navCropSupport: "ಬೆಳೆ ವೈದ್ಯ ಮತ್ತು ಯೋಜನೆಗಳು",
     cropDoctor: "ಬೆಳೆ ವೈದ್ಯ", cropGuide: "A-Z ಬೆಳೆ ಮಾರ್ಗದರ್ಶಿ", schemes: "ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು",
     crops: "ಬೆಳೆ ಸಲಹೆಗಳು", cropRotation: "ಬೆಳೆ ಪರಿವರ್ತನೆ ಯೋಜಕ", advisory: "ಸಲಹೆ ಚಾಟ್", settings: "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
-    greeting: "ಶುಭೋದಯ", welcome: "ನಿಮ್ಮ ಕೃಷಿ, ಒಂದು ಹೆಜ್ಜೆ ಮುಂದೆ.", demo: "ಡೆಮೋ ಮಾಹಿತಿ",
+    greetingMorning: "ಶುಭೋದಯ ☀️", greetingAfternoon: "ಶುಭ ಮಧ್ಯಾಹ್ನ 🌤️", greetingEvening: "ಶುಭ ಸಂಜೆ 🌙",
+    welcome: "ನಿಮ್ಮ ಕೃಷಿ, ಒಂದು ಹೆಜ್ಜೆ ಮುಂದೆ.", demo: "ಡೆಮೋ ಮಾಹಿತಿ",
     demoNote: "ಈ ಮಾದರಿಯ ಮಾಹಿತಿಯು ಪ್ರಾತ್ಯಕ್ಷಿಕೆಗಾಗಿ ಮಾತ್ರ — ನೈಜ ಅಥವಾ ಸ್ಥಳಾಧಾರಿತವಲ್ಲ.",
     todayAt: "ಇಂದಿನ ಮುಖ್ಯಾಂಶಗಳು", weatherCard: "ಹವಾಮಾನ ಮುನ್ಸೂಚನೆ", marketCard: "ಮಾರುಕಟ್ಟೆ ನೋಟ",
     rainChance: "ಮಳೆಯ ಸಾಧ್ಯತೆ", humidity: "ಆರ್ದ್ರತೆ", viewWeather: "ಹವಾಮಾನ ನೋಡಿ",
@@ -932,7 +934,8 @@ const hindiText: Partial<Record<keyof typeof text.en, string>> = {
   smartFarm: "स्मार्ट कृषि", irrigationPlanner: "सिंचाई योजना", soil: "मिट्टी प्रोफ़ाइल",
   cropDoctor: "फसल डॉक्टर", cropGuide: "A-Z फसल मार्गदर्शिका", schemes: "सरकारी योजनाएँ", crops: "फसल सुझाव", cropRotation: "फसल चक्र योजनाकार",
   advisory: "कृषि सलाह", settings: "सेटिंग्स",
-  greeting: "नमस्कार", welcome: "आपका खेत, एक कदम आगे।", demo: "डेमो जानकारी",
+  greetingMorning: "सुप्रभात ☀️", greetingAfternoon: "नमस्कार 🌤️", greetingEvening: "शुभ संध्या 🌙",
+  welcome: "आपका खेत, एक कदम आगे।", demo: "डेमो जानकारी",
   todayAt: "आज की मुख्य जानकारी", weatherCard: "मौसम का हाल", marketCard: "मंडी का हाल",
   rainChance: "बारिश की संभावना", humidity: "नमी", viewWeather: "मौसम देखें",
   viewMarket: "मंडी भाव देखें", yourFarm: "आपका खेत", quickActions: "त्वरित विकल्प",
@@ -1095,7 +1098,8 @@ const teluguText: CompleteAppTranslations = {
   smartFarm: "స్మార్ట్ వ్యవసాయం", irrigationPlanner: "నీటిపారుదల ప్రణాళిక", soil: "నేల వివరాలు",
   cropDoctor: "పంట వైద్యుడు", cropGuide: "A-Z పంట మార్గదర్శిని", schemes: "పథకాలు మరియు సబ్సిడీలు", crops: "పంట సూచనలు",
   cropRotation: "పంట మార్పిడి ప్రణాళిక", advisory: "వ్యవసాయ సలహా", settings: "సెట్టింగ్‌లు",
-  greeting: "శుభోదయం", welcome: "మీ వ్యవసాయం — ఒక అడుగు ముందుకు.", demo: "నమూనా సమాచారం",
+  greetingMorning: "శుభోదయం ☀️", greetingAfternoon: "శుభ మధ్యాహ్నం 🌤️", greetingEvening: "శుభ సాయంత్రం 🌙",
+  welcome: "మీ వ్యవసాయం — ఒక అడుగు ముందుకు.", demo: "నమూనా సమాచారం",
   demoNote: "ఈ నమూనా ప్రదర్శన కోసం మాత్రమే; ఇది ప్రత్యక్షమైనది లేదా మీ ప్రాంతానికి ప్రత్యేకమైనది కాదు.",
   todayAt: "ఈరోజు ముఖ్యాంశాలు", weatherCard: "వాతావరణ అంచనా", marketCard: "మార్కెట్ పరిస్థితి",
   rainChance: "వర్షం పడే అవకాశం", humidity: "తేమ", viewWeather: "వాతావరణం చూడండి",
@@ -1385,7 +1389,8 @@ const tamilText: CompleteAppTranslations = {
   smartFarm: "ஸ்மார்ட் விவசாயம்", irrigationPlanner: "நீர்ப்பாசனத் திட்டம்", soil: "மண் விவரம்",
   cropDoctor: "பயிர் மருத்துவர்", cropGuide: "A-Z பயிர் வழிகாட்டி", schemes: "திட்டங்கள் மற்றும் மானியங்கள்", crops: "பயிர் பரிந்துரைகள்",
   cropRotation: "பயிர் சுழற்சி திட்டம்", advisory: "விவசாய ஆலோசனை", settings: "அமைப்புகள்",
-  greeting: "காலை வணக்கம்", welcome: "உங்கள் பண்ணை, ஒரு படி முன்னே.", demo: "மாதிரித் தரவு",
+  greetingMorning: "காலை வணக்கம் ☀️", greetingAfternoon: "மதிய வணக்கம் 🌤️", greetingEvening: "மாலை வணக்கம் 🌙",
+  welcome: "உங்கள் பண்ணை, ஒரு படி முன்னே.", demo: "மாதிரித் தரவு",
   demoNote: "இந்த மாதிரித் தகவல் விளக்கத்திற்காக மட்டுமே; இது நேரடி அல்லது இடத்திற்கேற்ற தகவல் அல்ல.",
   todayAt: "இன்றைய முக்கியத் தகவல்கள்", weatherCard: "வானிலை முன்னறிவிப்பு", marketCard: "சந்தை நிலவரம்",
   rainChance: "மழை வாய்ப்பு", humidity: "ஈரப்பதம்", viewWeather: "வானிலையைப் பார்க்கவும்",
@@ -1687,7 +1692,8 @@ const marathiText: CompleteAppTranslations = {
   smartFarm: "स्मार्ट शेती", irrigationPlanner: "सिंचन नियोजन", soil: "मातीची माहिती",
   cropDoctor: "पीक डॉक्टर", cropGuide: "A-Z पीक मार्गदर्शक", schemes: "योजना आणि अनुदाने", crops: "पीक सूचना",
   cropRotation: "पीक फेरपालट नियोजक", advisory: "शेतीविषयक सल्ला", settings: "सेटिंग्ज",
-  greeting: "शुभ सकाळ", welcome: "तुमची शेती, एक पाऊल पुढे.", demo: "नमुना माहिती",
+  greetingMorning: "सुप्रभात ☀️", greetingAfternoon: "शुभ दुपार 🌤️", greetingEvening: "शुभ संध्याकाळ 🌙",
+  welcome: "तुमची शेती, एक पाऊल पुढे.", demo: "नमुना माहिती",
   demoNote: "ही नमुना माहिती केवळ प्रात्यक्षिकासाठी आहे; ती थेट किंवा स्थानविशिष्ट नाही.",
   todayAt: "आजचा आढावा", weatherCard: "हवामानाचा अंदाज", marketCard: "बाजाराचा आढावा",
   rainChance: "पावसाची शक्यता", humidity: "आर्द्रता", viewWeather: "हवामान पाहा",
@@ -1986,6 +1992,14 @@ const languageText: Record<Language, AppTranslations> = {
   ta: tamilText,
   mr: marathiText,
 };
+
+type GreetingKey = "greetingMorning" | "greetingAfternoon" | "greetingEvening";
+
+function greetingKeyForHour(hour: number): GreetingKey {
+  if (hour >= 5 && hour < 12) return "greetingMorning";
+  if (hour >= 12 && hour < 17) return "greetingAfternoon";
+  return "greetingEvening";
+}
 
 type AdvisoryIntent =
   | "soil"
@@ -2784,6 +2798,14 @@ function Dashboard({ t, profile, navigate, weatherLocation, weatherForecast, wea
   weatherLoading: boolean;
 }) {
   const [marketIndex, setMarketIndex] = useState(0);
+  const [greetingKey, setGreetingKey] = useState<GreetingKey>(() => greetingKeyForHour(new Date().getHours()));
+  useEffect(() => {
+    const refreshGreeting = () => setGreetingKey(greetingKeyForHour(new Date().getHours()));
+    refreshGreeting();
+    const interval = window.setInterval(refreshGreeting, 60_000);
+    return () => window.clearInterval(interval);
+  }, []);
+
   useEffect(() => {
     if (dashboardMarketSnapshots.length < 2) return;
     const interval = window.setInterval(() => {
@@ -2796,7 +2818,7 @@ function Dashboard({ t, profile, navigate, weatherLocation, weatherForecast, wea
   return (
     <>
       <section className="welcome-row">
-        <div><div className="eyebrow">{t("greeting")}{profile ? `, ${profile.name.split(" ")[0]}` : ""} <span className="sun-small">☀</span></div><h1>{t("welcome")}</h1><p>{profile ? `${profile.village}, ${profile.district}` : t("setupPrompt")}</p></div>
+        <div><div className="eyebrow">{t(greetingKey)}{profile ? `, ${profile.name.split(" ")[0]}` : ""}</div><h1>{t("welcome")}</h1><p>{profile ? `${profile.village}, ${profile.district}` : t("setupPrompt")}</p></div>
         <div className="welcome-art" aria-hidden="true"><span className="art-sun" /><span className="art-hill hill-one" /><span className="art-hill hill-two" /><span className="art-leaf">✳</span></div>
       </section>
       <div className="section-title"><div><h2>{t("todayAt")}</h2><p>{t("dashboardWeatherNote")}</p></div></div>
