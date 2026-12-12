@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { createSpeechPlayer } from "./speech";
 
 type Language = "en" | "kn" | "hi" | "te" | "ta" | "mr";
@@ -6,6 +6,55 @@ type FollowUpTopic = "weather" | "inputs" | "pests" | "market" | "general";
 type Message = { id: number; role: "user" | "assistant"; text: string; followUpTopic?: FollowUpTopic };
 type PreparedImage = { preview: string; data: string; mimeType: "image/jpeg" };
 type CameraFacingMode = "environment" | "user";
+type AssistantFabPosition = { x: number; y: number };
+type AssistantFabDrag = {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  originX: number;
+  originY: number;
+  moved: boolean;
+  position: AssistantFabPosition;
+};
+const ASSISTANT_FAB_POSITION_KEY = "krishiMitraAssistantFabPosition";
+
+function readAssistantFabPosition(): AssistantFabPosition | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const saved = window.localStorage.getItem(ASSISTANT_FAB_POSITION_KEY);
+    if (!saved) return null;
+    const parsed: unknown = JSON.parse(saved);
+    if (!parsed || typeof parsed !== "object") return null;
+    const { x, y } = parsed as { x?: unknown; y?: unknown };
+    return typeof x === "number" && Number.isFinite(x) && typeof y === "number" && Number.isFinite(y)
+      ? { x, y }
+      : null;
+  } catch (error) {
+    console.error("Could not load the KrishiMitra AI button position.", error);
+    return null;
+  }
+}
+
+function saveAssistantFabPosition(position: AssistantFabPosition) {
+  try {
+    window.localStorage.setItem(ASSISTANT_FAB_POSITION_KEY, JSON.stringify(position));
+  } catch (error) {
+    console.error("Could not save the KrishiMitra AI button position.", error);
+  }
+}
+
+function clampAssistantFabPosition(
+  position: AssistantFabPosition,
+  width: number,
+  height: number,
+): AssistantFabPosition {
+  const margin = 12;
+  return {
+    x: Math.round(Math.min(Math.max(margin, position.x), Math.max(margin, window.innerWidth - width - margin))),
+    y: Math.round(Math.min(Math.max(margin, position.y), Math.max(margin, window.innerHeight - height - margin))),
+  };
+}
+
 export type AssistantWeatherContext = {
   location: string;
   temperature: number | null;
@@ -382,8 +431,12 @@ export default function KrishiAssistant({
   const [cameraMessage, setCameraMessage] = useState("");
   const [attachmentMenuOpen, setAttachmentMenuOpen] = useState(false);
   const [error, setError] = useState("");
+  const [fabPosition, setFabPosition] = useState<AssistantFabPosition | null>(readAssistantFabPosition);
+  const [fabDragging, setFabDragging] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
   const fabRef = useRef<HTMLButtonElement>(null);
+  const fabDragRef = useRef<AssistantFabDrag | null>(null);
+  const suppressFabClickRef = useRef(false);
   const attachmentMenuRef = useRef<HTMLDivElement>(null);
   const attachmentTriggerRef = useRef<HTMLButtonElement>(null);
   const attachmentCameraOptionRef = useRef<HTMLButtonElement>(null);
@@ -403,6 +456,37 @@ export default function KrishiAssistant({
   const strings = copy[assistantLanguage];
   const locale = localeForLanguage(assistantLanguage);
   const quickQuestions = quickAskQuestions[assistantLanguage];
+
+  useLayoutEffect(() => {
+    const button = fabRef.current;
+    if (!button) return;
+    const rect = button.getBoundingClientRect();
+    const defaultPosition = {
+      x: window.innerWidth - rect.width - 16,
+      y: window.innerHeight - rect.height - 84,
+    };
+    const position = clampAssistantFabPosition(fabPosition ?? defaultPosition, rect.width, rect.height);
+    if (!fabPosition || position.x !== fabPosition.x || position.y !== fabPosition.y) {
+      setFabPosition(position);
+    }
+    if (fabPosition && (position.x !== fabPosition.x || position.y !== fabPosition.y)) {
+      saveAssistantFabPosition(position);
+    }
+  }, [fabPosition, strings.fab]);
+
+  useEffect(() => {
+    function clampFabAfterResize() {
+      const button = fabRef.current;
+      if (!button) return;
+      const rect = button.getBoundingClientRect();
+      setFabPosition((current) => clampAssistantFabPosition(current ?? {
+        x: window.innerWidth - rect.width - 16,
+        y: window.innerHeight - rect.height - 84,
+      }, rect.width, rect.height));
+    }
+    window.addEventListener("resize", clampFabAfterResize);
+    return () => window.removeEventListener("resize", clampFabAfterResize);
+  }, []);
 
   useEffect(() => setAssistantLanguage(language), [language]);
 
@@ -821,11 +905,73 @@ export default function KrishiAssistant({
     void sendQuestion(undefined, question);
   }
 
+  function updateFabDrag(event: ReactPointerEvent<HTMLButtonElement>) {
+    const drag = fabDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const deltaX = event.clientX - drag.startX;
+    const deltaY = event.clientY - drag.startY;
+    if (!drag.moved && Math.hypot(deltaX, deltaY) < 6) return;
+
+    drag.moved = true;
+    event.preventDefault();
+    setFabDragging(true);
+    const rect = event.currentTarget.getBoundingClientRect();
+    drag.position = clampAssistantFabPosition({
+      x: drag.originX + deltaX,
+      y: drag.originY + deltaY,
+    }, rect.width, rect.height);
+    setFabPosition(drag.position);
+  }
+
+  function handleFabPointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (!event.isPrimary || event.button !== 0) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    fabDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      originX: rect.left,
+      originY: rect.top,
+      moved: false,
+      position: { x: rect.left, y: rect.top },
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function handleFabPointerUp(event: ReactPointerEvent<HTMLButtonElement>) {
+    updateFabDrag(event);
+    const drag = fabDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    fabDragRef.current = null;
+    setFabDragging(false);
+    if (!drag.moved) return;
+    setFabPosition(drag.position);
+    saveAssistantFabPosition(drag.position);
+    suppressFabClickRef.current = true;
+    window.setTimeout(() => {
+      suppressFabClickRef.current = false;
+    }, 0);
+  }
+
   return <>
     <button
       type="button"
-      className="krishi-ai-fab"
-      onClick={() => setOpen(true)}
+      className={`krishi-ai-fab${fabDragging ? " is-dragging" : ""}`}
+      style={fabPosition ? { left: fabPosition.x, top: fabPosition.y, right: "auto", bottom: "auto" } : undefined}
+      onPointerDown={handleFabPointerDown}
+      onPointerMove={updateFabDrag}
+      onPointerUp={handleFabPointerUp}
+      onPointerCancel={handleFabPointerUp}
+      onClick={(event) => {
+        if (suppressFabClickRef.current) {
+          event.preventDefault();
+          event.stopPropagation();
+          suppressFabClickRef.current = false;
+          return;
+        }
+        setOpen(true);
+      }}
+      draggable={false}
       ref={fabRef}
       aria-expanded={open}
       aria-controls="krishi-ai-dialog"

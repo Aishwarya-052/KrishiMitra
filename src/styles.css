@@ -1016,8 +1016,9 @@ td:first-child { color: #455b49; font-weight: 600; }
   .schemes-filters-heading { align-items: flex-start; }.scheme-card-meta { align-items: flex-start; flex-direction: column; }.scheme-region, .scheme-need { max-width: 100%; }
   .weather-search-row .button { padding: 0 7px; }.weather-search-row .spinner { display: none; }.weather-live-location { max-width: 72%; }.weather-live-facts { grid-template-columns: repeat(2, 1fr); row-gap: 9px; }.weather-live-facts > div:nth-child(3) { border-left: 0; padding-left: 0; }.weather-live-hero { min-height: 320px; }.seven-day-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }.forecast-rain { font-size: 6px; }
 }
-.krishi-ai-fab { position: fixed; z-index: 55; right: 24px; bottom: 24px; min-height: 54px; display: inline-flex; align-items: center; gap: 9px; padding: 0 18px; border: 0; border-radius: 30px; color: #fff; background: #315d3d; box-shadow: 0 8px 26px #183d2d3d; font-size: 13px; font-weight: 700; transition: transform .18s, background .18s; }
-.krishi-ai-fab:hover { transform: translateY(-2px); background: #244b32; }
+.krishi-ai-fab { position: fixed; z-index: 55; right: 16px; bottom: 84px; max-width: calc(100vw - 24px); min-height: 54px; display: inline-flex; align-items: center; gap: 9px; padding: 0 18px; border: 0; border-radius: 30px; color: #fff; background: #315d3d; box-shadow: 0 8px 26px #183d2d3d; font-size: 13px; font-weight: 700; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transition: background .18s; }
+.krishi-ai-fab:hover { background: #244b32; }
+.krishi-ai-fab.is-dragging { cursor: grabbing; transition: none; }
 .krishi-ai-fab > span { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 50%; color: #315d3d; background: #e4efd9; font-size: 17px; }
 .krishi-ai-backdrop { position: fixed; z-index: 80; inset: 0; display: flex; align-items: flex-end; justify-content: flex-end; padding: 22px; background: #14251b4d; }
 .krishi-ai-dialog { position: relative; width: min(440px, 100%); height: min(650px, calc(100dvh - 44px)); display: flex; flex-direction: column; overflow: hidden; border: 1px solid #e4e9dc; border-radius: 20px; background: #fbfcf8; box-shadow: 0 20px 70px #14251b42; }
@@ -1098,7 +1099,7 @@ td:first-child { color: #455b49; font-weight: 600; }
 @keyframes krishi-ai-blink { to { visibility: hidden; } }
 @keyframes krishi-ai-wave { to { height: 12px; } }
 @media (max-width: 760px) {
-  .krishi-ai-fab { right: 13px; bottom: 73px; min-height: 49px; padding: 0 13px; font-size: 11px; }
+  .krishi-ai-fab { min-height: 49px; padding: 0 13px; font-size: 11px; }
   .krishi-ai-fab > span { width: 27px; height: 27px; }
   .krishi-ai-backdrop { padding: 12px 10px 73px; }
   .krishi-ai-dialog { width: 100%; height: min(650px, calc(100dvh - 90px)); border-radius: 19px; }
