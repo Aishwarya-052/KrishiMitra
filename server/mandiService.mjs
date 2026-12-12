@@ -42,7 +42,9 @@ function textValue(value) {
 
 function priceValue(value) {
   if (typeof value !== "string" && typeof value !== "number") return null;
-  const parsed = Number(String(value).replaceAll(",", "").trim());
+  const text = String(value).replaceAll(",", "").trim();
+  if (!text) return null;
+  const parsed = Number(text);
   return Number.isFinite(parsed) ? parsed : null;
 }
 
@@ -104,18 +106,16 @@ export async function handleMandiRequest(request, apiKey, fetcher = fetch) {
   const upstreamUrl = new URL(MANDI_SOURCE_URL);
   upstreamUrl.searchParams.set("api-key", resolvedKey);
   upstreamUrl.searchParams.set("format", "json");
-  upstreamUrl.searchParams.set("limit", "100");
+  upstreamUrl.searchParams.set("limit", "200");
   upstreamUrl.searchParams.set("offset", "0");
 
-  const filters = [
-    ["state", "State"],
-    ["district", "District"],
-    ["market", "Market"],
-    ["commodity", "Commodity"],
-  ];
-  for (const [queryKey, fieldName] of filters) {
-    const value = requestUrl.searchParams.get(queryKey)?.trim();
-    if (value) upstreamUrl.searchParams.set(`filters[${fieldName}]`, value);
+  for (const filter of ["state", "district", "market", "commodity"]) {
+    const value = [
+      requestUrl.searchParams.get(filter),
+      requestUrl.searchParams.get(`filters[${filter}]`),
+      requestUrl.searchParams.get(`filters[${filter[0].toUpperCase()}${filter.slice(1)}]`),
+    ].find((candidate) => candidate?.trim())?.trim();
+    if (value) upstreamUrl.searchParams.set(`filters[${filter}]`, value);
   }
 
   let upstream;
@@ -169,5 +169,6 @@ export async function handleMandiRequest(request, apiKey, fetcher = fetch) {
     source: "data.gov.in",
     resourceId: MANDI_RESOURCE_ID,
     fetchedAt: new Date().toISOString(),
+    ...(records.length === 0 ? { fallbackReason: "data.gov.in returned 0 records" } : {}),
   });
 }

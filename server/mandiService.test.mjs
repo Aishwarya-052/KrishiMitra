@@ -35,16 +35,51 @@ test("reports timeout and HTTP status fallback reasons", async () => {
   assert.equal((await statusResponse.json()).fallbackReason, "HTTP 429");
 });
 
-test("requests the AGMARKNET resource with the configured key and 100-record JSON limit", async () => {
+test("requests normalized AGMARKNET records with encoded filters and the configured query", async () => {
   let upstreamUrl;
-  const response = await handleMandiRequest(request(), "test-key", async (url) => {
+  const response = await handleMandiRequest(new Request("http://localhost/api/mandi?state=Tamil%20Nadu"), "test-key", async (url) => {
     upstreamUrl = new URL(url);
-    return Response.json({ records: [], total: 0 });
+    return Response.json({
+      records: [{
+        state: "Karnataka",
+        district: "Mysuru",
+        market: "Bandipalya",
+        commodity: "Tomato",
+        variety: "Hybrid",
+        arrival_date: "07/12/2026",
+        min_price: "1,200",
+        modal_price: "1,500",
+        max_price: "1,800",
+      }],
+      total: "1",
+    });
   });
 
   assert.equal(response.status, 200);
   assert.equal(upstreamUrl.origin + upstreamUrl.pathname, "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070");
   assert.equal(upstreamUrl.searchParams.get("api-key"), "test-key");
   assert.equal(upstreamUrl.searchParams.get("format"), "json");
-  assert.equal(upstreamUrl.searchParams.get("limit"), "100");
+  assert.equal(upstreamUrl.searchParams.get("limit"), "200");
+  assert.equal(upstreamUrl.searchParams.get("filters[state]"), "Tamil Nadu");
+  assert.match(upstreamUrl.href, /filters%5Bstate%5D=Tamil\+Nadu/u);
+  const payload = await response.json();
+  assert.deepEqual(payload.records[0], {
+    state: "Karnataka",
+    district: "Mysuru",
+    market: "Bandipalya",
+    commodity: "Tomato",
+    variety: "Hybrid",
+    arrivalDate: "2026-12-07",
+    minPrice: 1200,
+    maxPrice: 1800,
+    modalPrice: 1500,
+  });
+  assert.equal(payload.total, 1);
+});
+
+test("returns a fallback reason when data.gov.in returns no records", async () => {
+  const response = await handleMandiRequest(request(), "test-key", async () => Response.json({ records: [], total: 0 }));
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.fallbackReason, "data.gov.in returned 0 records");
 });

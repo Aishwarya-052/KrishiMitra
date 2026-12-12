@@ -4303,7 +4303,7 @@ function Mandi({ t, isOnline, onSnapshot }: PageProps & { isOnline: boolean; onS
           setTotal(fallbackRecords.length);
           setFetchedAt(cached?.timestamp ?? new Date().toISOString());
           setDataSource(cachedRecords.length ? "sample-cached" : "sample");
-          setFallbackReason("No live records returned");
+          setFallbackReason(response.fallbackReason || "data.gov.in returned 0 records");
           setSelectedState(preferredMandiState(fallbackRecords));
           setError("");
           return;
@@ -4398,7 +4398,7 @@ function Mandi({ t, isOnline, onSnapshot }: PageProps & { isOnline: boolean; onS
           setTotal(offlineRecords.length);
           setFetchedAt(fallbackTimestamp);
           setDataSource(fallbackSource);
-          setFallbackReason("No records for current filters");
+          setFallbackReason(response.fallbackReason || "data.gov.in returned 0 records for current filters");
           setError("");
           if (selectedCommodity) onSnapshot({ commodity: selectedCommodity, records: offlineRecords, fetchedAt: fallbackTimestamp, dataSource: fallbackSource });
           return;
@@ -4550,11 +4550,9 @@ function Mandi({ t, isOnline, onSnapshot }: PageProps & { isOnline: boolean; onS
       <div className="mandi-filter-foot"><span>ⓘ &nbsp;{t("searchStateHelp")}</span><button className="button button-outline" onClick={() => setRefreshCount((count) => count + 1)} disabled={loading}>{loading ? <><span className="spinner" />{t("refreshingPrices")}</> : <>↻ &nbsp;{t("refreshPrices")}</>}</button></div>
     </section>
     <div className="mandi-source-line">
-      <span>◉ &nbsp;{dataSource === "sample" ? t("sampleDataSource") : dataSource === "sample-cached" ? t("mixedDataSource") : t("marketApiSource")}</span>
-      {dataSource !== "live" && <>
-        <span className="demo-badge mandi-fallback-badge" title={fallbackReason || t("sampleCachedMandiData")} aria-label={`${t("sampleCachedMandiData")}${fallbackReason ? `: ${fallbackReason}` : ""}`}><i />{t("sampleCachedMandiData")}</span>
-        {fallbackReason && <small lang="en" translate="no" className="mandi-fallback-reason">{fallbackReason}</small>}
-      </>}
+      {dataSource === "live"
+        ? <span>◉ &nbsp;{t("marketApiSource")}</span>
+        : <span lang="en" translate="no" className="demo-badge mandi-fallback-badge" title={fallbackReason || t("sampleCachedMandiData")} aria-label={fallbackReason || t("sampleCachedMandiData")}><i />{fallbackReason || t("sampleCachedMandiData")}</span>}
       {updatedLabel && <span>{t("lastUpdatedMandi")}: {updatedLabel}</span>}
       {total > 0 && <span>{total.toLocaleString()} {t("selectedRows")}</span>}
     </div>
@@ -4563,7 +4561,7 @@ function Mandi({ t, isOnline, onSnapshot }: PageProps & { isOnline: boolean; onS
     {loading && <div className="mandi-loading panel" role="status"><span className="spinner" />{t("loadingMarkets")}</div>}
     {!loading && !error && !records.length && <div className="mandi-empty panel"><span>⌕</span><h2>{loaded ? t("noDataForFilters") : t("noMarketData")}</h2></div>}
     {!loading && !error && records.length > 0 && <>
-      <section className="panel table-panel mandi-table-panel"><div className="table-heading"><div><h2>{selectedCommodity ? localizeMandiTerm(selectedCommodity, activeLanguage) : t("mandiTitle")}</h2><p>{records.length} {t("selectedRows")}</p></div><span className={`demo-badge ${dataSource === "live" ? "source-badge" : ""}`} title={dataSource === "live" ? undefined : fallbackReason || t("sampleCachedMandiData")}><i />{dataSource === "live" ? "Live AGMARKNET Data" : t("sampleCachedMandiData")}</span></div>
+      <section className="panel table-panel mandi-table-panel"><div className="table-heading"><div><h2>{selectedCommodity ? localizeMandiTerm(selectedCommodity, activeLanguage) : t("mandiTitle")}</h2><p>{records.length} {t("selectedRows")}</p></div><span lang={dataSource === "live" ? undefined : "en"} translate={dataSource === "live" ? undefined : "no"} className={`demo-badge ${dataSource === "live" ? "source-badge" : ""}`} title={dataSource === "live" ? undefined : fallbackReason || t("sampleCachedMandiData")}><i />{dataSource === "live" ? "Live AGMARKNET Data" : fallbackReason || t("sampleCachedMandiData")}</span></div>
         <div className="table-scroll"><table><thead><tr><th>{t("commodity")}</th><th>{t("market")}</th><th>{t("districtLabel")}</th><th>{t("variety")}</th><th>{t("arrivalDate")}</th><th>{t("minPrice")}</th><th>{t("maxPrice")}</th><th>{t("modalPrice")}</th></tr></thead><tbody>{sortedRecords.slice(0, 250).map((record, index) => <tr key={`${record.arrivalDate}-${record.market}-${record.commodity}-${record.variety}-${index}`}><td>{localizeMandiTerm(record.commodity, activeLanguage)}</td><td>{localizeMandiTerm(record.market, activeLanguage)}</td><td>{localizeMandiTerm(record.district, activeLanguage)}</td><td>{record.variety ? localizeMandiTerm(record.variety, activeLanguage) : t("noVariety")}</td><td>{formatMandiDate(record.arrivalDate, activeLanguage)}</td><td>{formatPrice(record.minPrice)}</td><td>{formatPrice(record.maxPrice)}</td><td className="price-cell">{formatPrice(record.modalPrice)}</td></tr>)}</tbody></table></div>
         <div className="mandi-mobile-cards" aria-label={t("mandiTitle")}>{sortedRecords.slice(0, 250).map((record, index) => <article className="mandi-mobile-card" key={`${record.arrivalDate}-${record.market}-${record.commodity}-${record.variety}-${index}`}>
           <div className="mandi-mobile-card-heading"><span>{t("commodity")}</span><strong>{localizeMandiTerm(record.commodity, activeLanguage)}</strong></div>

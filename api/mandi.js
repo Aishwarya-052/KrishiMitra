@@ -10,10 +10,12 @@ export default async function handler(req, res) {
   const requestUrl = new URL(req.url ?? "/api/mandi", "http://localhost");
   const query = req.query ?? {};
 
-  for (const name of ["state", "district", "commodity"]) {
+  for (const name of ["state", "district", "market", "commodity"]) {
     const value = firstQueryValue(query[`filters[${name}]`])
+      || firstQueryValue(query[`filters[${name[0].toUpperCase()}${name.slice(1)}]`])
       || firstQueryValue(query[name])
       || requestUrl.searchParams.get(`filters[${name}]`)
+      || requestUrl.searchParams.get(`filters[${name[0].toUpperCase()}${name.slice(1)}]`)
       || requestUrl.searchParams.get(name)
       || "";
     if (value.trim()) requestUrl.searchParams.set(name, value.trim());

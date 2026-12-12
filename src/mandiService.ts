@@ -16,6 +16,7 @@ export type MandiResponse = {
   source: "data.gov.in";
   resourceId: string;
   fetchedAt: string;
+  fallbackReason?: string;
 };
 
 export type MandiFilters = {
