@@ -1,6 +1,13 @@
 export const MANDI_RESOURCE_ID = "9ef84268-d588-465a-a308-a864a43d0070";
 export const MANDI_SOURCE_URL = `https://api.data.gov.in/resource/${MANDI_RESOURCE_ID}`;
-const DEFAULT_DATA_GOV_KEY = "579b464db66ec23bdd0000018db2b0111bce4d7d7fd7e1f420d51236";
+
+export function getMandiApiKey(environment = process.env) {
+  for (const name of ["DATA_GOV_API_KEY", "VITE_DATA_GOV_API_KEY", "DATA_GOV_IN_API_KEY"]) {
+    const value = environment[name]?.trim();
+    if (value && !/^your_.*api_key.*$/i.test(value)) return value;
+  }
+  return "";
+}
 
 const FIELD_ALIASES = {
   state: ["state"],
@@ -86,9 +93,12 @@ export async function handleMandiRequest(request, apiKey, fetcher = fetch, optio
     return jsonResponse(405, { error: "method_not_allowed" });
   }
 
-  const resolvedKey = (apiKey?.trim() && apiKey.trim() !== "your_actual_api_key")
+  const resolvedKey = typeof apiKey === "string" && apiKey.trim() && !/^your_.*api_key.*$/i.test(apiKey.trim())
     ? apiKey.trim()
-    : DEFAULT_DATA_GOV_KEY;
+    : "";
+  if (!resolvedKey) {
+    return jsonResponse(503, { error: "missing_credentials", fallbackReason: "Missing API key" });
+  }
 
   const requestUrl = new URL(request.url);
   const upstreamUrl = new URL(MANDI_SOURCE_URL);
@@ -113,28 +123,32 @@ export async function handleMandiRequest(request, apiKey, fetcher = fetch, optio
   try {
     upstream = await fetcher(upstreamUrl, {
       headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(25000),
+      signal: AbortSignal.timeout(10_000),
     });
-  } catch {
-    return jsonResponse(502, { error: "upstream_unavailable" });
+  } catch (error) {
+    const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+    return jsonResponse(502, {
+      error: timedOut ? "upstream_timeout" : "upstream_unavailable",
+      fallbackReason: timedOut ? "data.gov.in timeout" : "data.gov.in unavailable",
+    });
   }
 
   if (upstream.status === 401 || upstream.status === 403) {
-    return jsonResponse(502, { error: "credentials_rejected" });
+    return jsonResponse(502, { error: "credentials_rejected", fallbackReason: `HTTP ${upstream.status}` });
   }
   if (!upstream.ok) {
-    return jsonResponse(502, { error: "upstream_error", upstreamStatus: upstream.status });
+    return jsonResponse(502, { error: "upstream_error", upstreamStatus: upstream.status, fallbackReason: `HTTP ${upstream.status}` });
   }
 
   let payload;
   try {
     payload = await upstream.json();
   } catch {
-    return jsonResponse(502, { error: "invalid_upstream_response" });
+    return jsonResponse(502, { error: "invalid_upstream_response", fallbackReason: "Invalid data.gov.in response" });
   }
 
   if (!payload || typeof payload !== "object" || !Array.isArray(payload.records)) {
-    return jsonResponse(502, { error: "invalid_upstream_response" });
+    return jsonResponse(502, { error: "invalid_upstream_response", fallbackReason: "Invalid data.gov.in response" });
   }
 
   const records = payload.records
@@ -145,6 +159,7 @@ export async function handleMandiRequest(request, apiKey, fetcher = fetch, optio
   if (payload.records.length > 0 && records.length === 0) {
     return jsonResponse(502, {
       error: "unrecognized_upstream_fields",
+      fallbackReason: "Unrecognized data.gov.in fields",
       fields: Object.keys(payload.records[0] ?? {}),
     });
   }

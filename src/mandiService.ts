@@ -301,7 +301,7 @@ export function createSampleMandiRecords(referenceDate = new Date()): MandiRecor
 }
 
 export class MandiServiceError extends Error {
-  constructor(readonly code: string) {
+  constructor(readonly code: string, readonly fallbackReason = "") {
     super(code);
     this.name = "MandiServiceError";
   }
@@ -318,7 +318,7 @@ export async function fetchMandiRecords(filters: MandiFilters = {}, signal?: Abo
     response = await fetch(url, { signal });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
-    throw new MandiServiceError("network_error");
+    throw new MandiServiceError("network_error", "Network error");
   }
 
   let payload: unknown;
@@ -334,7 +334,10 @@ export async function fetchMandiRecords(filters: MandiFilters = {}, signal?: Abo
 
   const data = payload as Record<string, unknown>;
   if (!response.ok) {
-    throw new MandiServiceError(typeof data.error === "string" ? data.error : "api_error");
+    throw new MandiServiceError(
+      typeof data.error === "string" ? data.error : "api_error",
+      typeof data.fallbackReason === "string" ? data.fallbackReason : "",
+    );
   }
   if (
     !Array.isArray(data.records) ||

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { loadEnv, defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { handleMandiRequest } from "./server/mandiService.mjs";
+import { getMandiApiKey, handleMandiRequest } from "./server/mandiService.mjs";
 import { handleAssistantRequest } from "./server/assistantService.mjs";
 import { handleTtsRequest } from "./server/ttsService.mjs";
 
@@ -139,7 +139,9 @@ function apiPlugin(apiKey: string | undefined, geminiApiKey: string | undefined)
     } catch (error) {
       console.error("Could not handle KrishiMitra API request.", error);
       response.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
-      response.end(JSON.stringify({ error: "internal_server_error" }));
+      response.end(JSON.stringify(requestUrl.pathname === "/api/mandi"
+        ? { error: "internal_server_error", fallbackReason: "Mandi API unavailable" }
+        : { error: "internal_server_error" }));
     }
   }
 
@@ -156,7 +158,11 @@ function apiPlugin(apiKey: string | undefined, geminiApiKey: string | undefined)
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
-  const apiKey = process.env.DATA_GOV_IN_API_KEY || env.DATA_GOV_IN_API_KEY;
+  const apiKey = getMandiApiKey({
+    DATA_GOV_API_KEY: process.env.DATA_GOV_API_KEY || env.DATA_GOV_API_KEY,
+    VITE_DATA_GOV_API_KEY: process.env.VITE_DATA_GOV_API_KEY || env.VITE_DATA_GOV_API_KEY,
+    DATA_GOV_IN_API_KEY: process.env.DATA_GOV_IN_API_KEY || env.DATA_GOV_IN_API_KEY,
+  });
   const geminiApiKey = process.env.GEMINI_API_KEY || env.GEMINI_API_KEY;
   return {
     plugins: [react(), pwaPlugin(), apiPlugin(apiKey, geminiApiKey)],

@@ -26,7 +26,7 @@ A responsive React + TypeScript farming companion prototype. The interface inclu
 
 4. Open the local URL printed by Vite (normally `http://localhost:5173`).
 
-For live mandi prices and KrishiMitra AI, create a root `.env.local` file with `DATA_GOV_IN_API_KEY` and `GEMINI_API_KEY` values from `.env.example`, then restart Vite. Gemini calls are made only from the server-side `/api/assistant` route; never put the key in frontend code or commit `.env.local`. For Vercel, add `GEMINI_API_KEY` under Project Settings → Environment Variables for each required environment, then redeploy. The `/api/tts` route fetches Google Translate MP3 audio and needs no additional key.
+For live mandi prices and KrishiMitra AI, create a root `.env.local` file with `DATA_GOV_API_KEY` and `GEMINI_API_KEY` values from `.env.example`, then restart Vite. The server-side mandi route also accepts `VITE_DATA_GOV_API_KEY` and the legacy `DATA_GOV_IN_API_KEY` name; keep these keys server-side and never reference them in frontend code. Gemini calls are made only from the server-side `/api/assistant` route; never commit `.env.local`. For Vercel, add `DATA_GOV_API_KEY` and `GEMINI_API_KEY` under Project Settings → Environment Variables for each required environment, then redeploy. The `/api/tts` route fetches Google Translate MP3 audio and needs no additional key.
 
 On first load, when no manual language choice or saved weather location exists, the app requests device geolocation and reverse-geocodes it to choose the closest supported language. If that fails, it uses ipapi.co for an IP-based region lookup; the request may expose the device IP address to that service. Suggested AI questions and contextual follow-ups are shown in the currently selected chat language.
 

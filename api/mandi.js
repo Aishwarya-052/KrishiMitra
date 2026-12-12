@@ -1,4 +1,4 @@
-import { handleMandiRequest } from "../server/mandiService.mjs";
+import { getMandiApiKey, handleMandiRequest } from "../server/mandiService.mjs";
 
 function firstQueryValue(value) {
   if (typeof value === "string") return value;
@@ -22,7 +22,7 @@ export default async function handler(req, res) {
   try {
     const apiResponse = await handleMandiRequest(
       new Request(requestUrl, { method: req.method ?? "GET" }),
-      process.env.DATA_GOV_IN_API_KEY,
+      getMandiApiKey(process.env),
       fetch,
       { limit: 200 },
     );
@@ -33,6 +33,6 @@ export default async function handler(req, res) {
     return res.status(status).json(payload);
   } catch (error) {
     console.error("Could not handle Vercel mandi API request.", error);
-    return res.status(503).json({ error: "upstream_unavailable" });
+    return res.status(503).json({ error: "upstream_unavailable", fallbackReason: "Mandi API unavailable" });
   }
 }

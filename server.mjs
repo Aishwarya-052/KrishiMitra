@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { handleMandiRequest } from "./server/mandiService.mjs";
+import { getMandiApiKey, handleMandiRequest } from "./server/mandiService.mjs";
 import { handleAssistantRequest } from "./server/assistantService.mjs";
 import { handleTtsRequest } from "./server/ttsService.mjs";
 
@@ -81,14 +81,14 @@ const server = createServer(async (request, response) => {
     try {
       const apiResponse = await handleMandiRequest(
         new Request(requestUrl, { method: request.method }),
-        process.env.DATA_GOV_IN_API_KEY,
+        getMandiApiKey(process.env),
       );
       response.writeHead(apiResponse.status, Object.fromEntries(apiResponse.headers));
       response.end(await apiResponse.text());
     } catch (error) {
       console.error("Could not handle mandi API request.", error);
       response.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
-      response.end(JSON.stringify({ error: "internal_server_error" }));
+      response.end(JSON.stringify({ error: "internal_server_error", fallbackReason: "Mandi API unavailable" }));
     }
     return;
   }

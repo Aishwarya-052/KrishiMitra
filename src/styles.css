@@ -393,6 +393,8 @@ td:first-child { color: #455b49; font-weight: 600; }
 .mandi-table-panel td { font-size: 9px; }
 .mandi-table-panel .source-badge { font-size: 7px; letter-spacing: .3px; }
 .mandi-table-panel .demo-badge { max-width: 230px; white-space: normal; text-align: center; line-height: 1.35; }
+.mandi-mobile-cards { display: none; }
+.mandi-fallback-reason { color: #94703b; font-size: 8px; line-height: 1.4; }
 .mandi-comparison, .mandi-history { padding: 17px; margin-bottom: 14px; }
 .mandi-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .mandi-section-heading .eyebrow { margin-bottom: 5px; }
@@ -1234,4 +1236,23 @@ td:first-child { color: #455b49; font-weight: 600; }
   .crop-guide-detail-grid .crop-guide-chemical { grid-column: auto; }
   .crop-guide-picker > small { width: 100%; margin-left: 0; }
   .crop-guide-heading .demo-badge { max-width: 42%; font-size: 7px; }
+}
+@media (max-width: 760px) {
+  .mandi-table-panel .table-scroll { display: none; }
+  .mandi-mobile-cards { display: grid; gap: 8px; padding: 0 11px 11px; }
+  .mandi-mobile-card { min-width: 0; padding: 11px; border: 1px solid #e8ede4; border-radius: 9px; background: #fbfcf9; }
+  .mandi-mobile-card-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid #edf0e9; }
+  .mandi-mobile-card-heading span, .mandi-mobile-card-details span, .mandi-mobile-card-prices span { color: #8a968c; font-size: 8px; }
+  .mandi-mobile-card-heading strong { overflow-wrap: anywhere; color: #35523d; font-size: 11px; text-align: right; }
+  .mandi-mobile-card-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; padding: 9px 0; }
+  .mandi-mobile-card-details > div { min-width: 0; display: grid; align-content: start; gap: 4px; }
+  .mandi-mobile-card-details > div:last-child { grid-column: 1 / -1; }
+  .mandi-mobile-card-details strong, .mandi-mobile-card-details small { overflow-wrap: anywhere; color: #506453; font-size: 9px; line-height: 1.4; }
+  .mandi-mobile-card-details strong small { display: block; margin-top: 2px; color: #859187; font-size: 8px; }
+  .mandi-mobile-card-prices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .mandi-mobile-card-prices > div { min-width: 0; display: grid; gap: 5px; padding: 8px 6px; border-radius: 7px; background: #f0f4ec; }
+  .mandi-mobile-card-prices > div.modal { background: #e8f0e2; }
+  .mandi-mobile-card-prices span { overflow-wrap: anywhere; font-size: 7px; }
+  .mandi-mobile-card-prices strong { overflow-wrap: anywhere; color: #466249; font-size: 9px; }
+  .mandi-source-line { align-items: flex-start; }
 }
