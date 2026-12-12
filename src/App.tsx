@@ -13,6 +13,7 @@ import {
   fetchMandiRecords,
   INDIAN_STATES_AND_UTS,
   localizeMandiTerm,
+  MANDI_API_KEY_STORAGE_KEY,
   MandiServiceError,
   type MandiRecord,
 } from "./mandiService";
@@ -412,6 +413,11 @@ const text = {
     chatPlaceholder: "Ask a general farming question…", send: "Send", prompts: "TRY A SAMPLE QUESTION",
     reply: "These topic-based suggestions use the information available in your profile and app. They are general guidance, not a confirmed diagnosis or a guaranteed outcome.",
     settingsTitle: "Settings", settingsSub: "Make KrishiMitra feel more like yours.",
+    dataGovKeyTitle: "Data.gov.in API Key",
+    dataGovKeyHelp: "Saved on this device. Used for direct AGMARKNET requests only when the server has no API key. VITE_* keys are public in browser builds.",
+    saveAndRefreshPrices: "Save & refresh Mandi prices",
+    dataGovKeySaved: "Live prices refreshed and cached on this device.",
+    dataGovKeyStorageError: "Could not save this key in this browser.",
     language: "Language", chooseLanguage: "Choose your preferred language",
     profileSection: "Farmer profile", savedLocally: "Your profile is saved only on this device.",
     clearProfile: "Clear saved profile", about: "About this prototype", aboutCopy: "KrishiMitra started as a Phase 1 UI prototype. Weather now comes from Open-Meteo; mandi prices and other sample screens remain fictional demo data.",
@@ -675,6 +681,11 @@ const text = {
     chatPlaceholder: "ಸಾಮಾನ್ಯ ಕೃಷಿ ಪ್ರಶ್ನೆ ಕೇಳಿ…", send: "ಕಳುಹಿಸಿ", prompts: "ಮಾದರಿ ಪ್ರಶ್ನೆ ಪ್ರಯತ್ನಿಸಿ",
     reply: "ಈ ವಿಷಯಾಧಾರಿತ ಸಲಹೆಗಳು ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಮತ್ತು ಆ್ಯಪ್‌ನಲ್ಲಿ ಲಭ್ಯವಿರುವ ಮಾಹಿತಿಯನ್ನು ಬಳಸುತ್ತವೆ. ಇವು ಸಾಮಾನ್ಯ ಮಾರ್ಗದರ್ಶನ ಮಾತ್ರ; ಖಚಿತ ರೋಗನಿರ್ಣಯ ಅಥವಾ ಖಾತರಿಯ ಫಲಿತಾಂಶವಲ್ಲ.",
     settingsTitle: "ಸೆಟ್ಟಿಂಗ್‌ಗಳು", settingsSub: "ಕೃಷಿಮಿತ್ರವನ್ನು ನಿಮ್ಮದಾಗಿಸಿಕೊಳ್ಳಿ.",
+    dataGovKeyTitle: "Data.gov.in API ಕೀ",
+    dataGovKeyHelp: "ಈ ಸಾಧನದಲ್ಲೇ ಉಳಿಸಲಾಗುತ್ತದೆ. ಸರ್ವರ್‌ನಲ್ಲಿ API ಕೀ ಇಲ್ಲದಿದ್ದಾಗ ಮಾತ್ರ ನೇರ AGMARKNET ವಿನಂತಿಗೆ ಬಳಸಲಾಗುತ್ತದೆ. VITE_* ಕೀಗಳು ಬ್ರೌಸರ್ ಬಂಡಲ್‌ನಲ್ಲಿ ಸಾರ್ವಜನಿಕವಾಗಿರುತ್ತವೆ.",
+    saveAndRefreshPrices: "ಉಳಿಸಿ ಮತ್ತು ಮಾರುಕಟ್ಟೆ ದರಗಳನ್ನು ನವೀಕರಿಸಿ",
+    dataGovKeySaved: "ಲೈವ್ ದರಗಳನ್ನು ನವೀಕರಿಸಿ ಈ ಸಾಧನದಲ್ಲಿ ಸಂಗ್ರಹಿಸಲಾಗಿದೆ.",
+    dataGovKeyStorageError: "ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಕೀ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",
     language: "ಭಾಷೆ", chooseLanguage: "ನಿಮ್ಮ ಆದ್ಯತೆಯ ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ",
     profileSection: "ರೈತರ ಪ್ರೊಫೈಲ್", savedLocally: "ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಈ ಸಾಧನದಲ್ಲಿ ಮಾತ್ರ ಉಳಿಯುತ್ತದೆ.",
     clearProfile: "ಉಳಿಸಿದ ಪ್ರೊಫೈಲ್ ಅಳಿಸಿ", about: "ಈ ಮಾದರಿಯ ಬಗ್ಗೆ", aboutCopy: "ಕೃಷಿಮಿತ್ರ ಮೊದಲ ಹಂತದ UI ಮಾದರಿಯಾಗಿ ಪ್ರಾರಂಭವಾಯಿತು. ಹವಾಮಾನ Open-Meteo ನಿಂದ ಬರುತ್ತದೆ; ಮಾರುಕಟ್ಟೆ ದರಗಳು ಮತ್ತು ಇತರ ಮಾದರಿ ಪರದೆಗಳು ಕಾಲ್ಪನಿಕ ಡೆಮೋ ಮಾಹಿತಿಯೇ.",
@@ -1050,6 +1061,11 @@ const hindiText: Partial<Record<keyof typeof text.en, string>> = {
   transportInviteMissing: "निमंत्रण संदेश तैयार करने के लिए गाँव और गंतव्य मंडी भरें।",
   cropRice: "धान", cropRagi: "रागी", cropMaize: "मक्का", cropPulses: "दलहन",
   settingsTitle: "सेटिंग्स", settingsSub: "कृषिमित्र को अपनी जरूरत के अनुसार बनाएँ।",
+  dataGovKeyTitle: "Data.gov.in API कुंजी",
+  dataGovKeyHelp: "यह कुंजी इसी डिवाइस पर सहेजी जाती है। सर्वर पर कुंजी न होने पर ही सीधे AGMARKNET अनुरोध के लिए उपयोग होती है। VITE_* कुंजियाँ ब्राउज़र बंडल में सार्वजनिक होती हैं।",
+  saveAndRefreshPrices: "मंडी भाव सहेजें और रीफ़्रेश करें",
+  dataGovKeySaved: "लाइव भाव रीफ़्रेश होकर इस डिवाइस पर कैश किए गए।",
+  dataGovKeyStorageError: "इस ब्राउज़र में कुंजी सहेजी नहीं जा सकी।",
   language: "भाषा", chooseLanguage: "अपनी पसंद की भाषा चुनें",
   prototype: "प्रोटोटाइप", more: "और",
   liveDataStatus: "🟢 Live Data", offlineDataStatus: "🟡 Offline Mode • Cached", cachedData: "कैश किया हुआ",
@@ -1209,6 +1225,11 @@ const teluguText: CompleteAppTranslations = {
   advisoryTitle: "కృషిమిత్రను అడగండి", advisorySub: "వ్యవసాయ ప్రశ్నలకు సరళమైన, ఆచరణాత్మక సూచనలు పొందండి.",
   demoChat: "వ్యవసాయ సలహా", chatPlaceholder: "మీ వ్యవసాయ ప్రశ్నను టైప్ చేయండి…", send: "పంపండి",
   settingsTitle: "సెట్టింగ్‌లు", settingsSub: "కృషిమిత్రను మీ అవసరాలకు అనుగుణంగా మార్చుకోండి.",
+  dataGovKeyTitle: "Data.gov.in API కీ",
+  dataGovKeyHelp: "ఈ పరికరంలో మాత్రమే భద్రపరచబడుతుంది. సర్వర్‌లో కీ లేనప్పుడు మాత్రమే నేరుగా AGMARKNET అభ్యర్థనకు ఉపయోగించబడుతుంది. VITE_* కీలు బ్రౌజర్ బండిల్‌లో బహిరంగంగా ఉంటాయి.",
+  saveAndRefreshPrices: "భద్రపరచి మార్కెట్ ధరలను రిఫ్రెష్ చేయండి",
+  dataGovKeySaved: "లైవ్ ధరలు రిఫ్రెష్ చేసి ఈ పరికరంలో క్యాష్ చేయబడ్డాయి.",
+  dataGovKeyStorageError: "ఈ బ్రౌజర్‌లో కీని భద్రపరచలేకపోయాం.",
   language: "భాష", chooseLanguage: "మీకు నచ్చిన భాషను ఎంచుకోండి",
   profileSection: "రైతు ప్రొఫైల్", savedLocally: "మీ ప్రొఫైల్ ఈ పరికరంలో మాత్రమే భద్రపరచబడుతుంది.",
   clearProfile: "భద్రపరిచిన ప్రొఫైల్ తొలగించండి", profileTitle: "మీ రైతు ప్రొఫైల్",
@@ -1503,6 +1524,11 @@ const tamilText: CompleteAppTranslations = {
   advisorySub: "விவசாயக் கேள்விகளுக்கு எளிய, நடைமுறைப் பரிந்துரைகளைப் பெறுங்கள்.",
   demoChat: "விவசாய ஆலோசனை", chatPlaceholder: "உங்கள் விவசாயக் கேள்வியை எழுதுங்கள்…", send: "அனுப்பு",
   settingsTitle: "அமைப்புகள்", settingsSub: "கிருஷிமித்ராவை உங்கள் தேவைக்கேற்ப அமைக்கவும்.",
+  dataGovKeyTitle: "Data.gov.in API திறவுகோல்",
+  dataGovKeyHelp: "இந்தச் சாதனத்தில் மட்டுமே சேமிக்கப்படும். சேவையகத்தில் திறவுகோல் இல்லாதபோது மட்டும் நேரடி AGMARKNET கோரிக்கைக்கு பயன்படுத்தப்படும். VITE_* திறவுகோல்கள் உலாவி தொகுப்பில் பொதுவாகத் தெரியும்.",
+  saveAndRefreshPrices: "சேமித்து மண்டி விலைகளைப் புதுப்பிக்கவும்",
+  dataGovKeySaved: "நேரடி விலைகள் புதுப்பிக்கப்பட்டு இந்தச் சாதனத்தில் சேமிக்கப்பட்டன.",
+  dataGovKeyStorageError: "இந்த உலாவியில் திறவுகோலைச் சேமிக்க முடியவில்லை.",
   language: "மொழி", chooseLanguage: "விரும்பும் மொழியைத் தேர்ந்தெடுக்கவும்",
   profileSection: "விவசாயி விவரம்", savedLocally: "உங்கள் விவரம் இந்தச் சாதனத்தில் மட்டுமே சேமிக்கப்படும்.",
   clearProfile: "சேமித்த விவரத்தை அழிக்கவும்", profileTitle: "உங்கள் விவசாயி விவரம்",
@@ -1795,6 +1821,11 @@ const marathiText: CompleteAppTranslations = {
   advisoryTitle: "कृषिमित्रला विचारा", advisorySub: "शेतीच्या प्रश्नांसाठी सोपे, उपयोगी मार्गदर्शन मिळवा.",
   demoChat: "शेतीविषयक सल्ला", chatPlaceholder: "तुमचा शेतीचा प्रश्न लिहा…", send: "पाठवा",
   settingsTitle: "सेटिंग्ज", settingsSub: "कृषिमित्रला तुमच्या गरजेनुसार बदला.",
+  dataGovKeyTitle: "Data.gov.in API की",
+  dataGovKeyHelp: "ही की फक्त या उपकरणावर जतन केली जाते. सर्व्हरवर की नसल्यासच थेट AGMARKNET विनंतीसाठी वापरली जाते. VITE_* की ब्राउझर बंडलमध्ये सार्वजनिक असतात.",
+  saveAndRefreshPrices: "जतन करा आणि मंडीचे दर रीफ्रेश करा",
+  dataGovKeySaved: "थेट दर रीफ्रेश करून या उपकरणावर कॅश केले.",
+  dataGovKeyStorageError: "या ब्राउझरमध्ये की जतन करता आली नाही.",
   language: "भाषा", chooseLanguage: "तुमची आवडती भाषा निवडा",
   profileSection: "शेतकरी माहिती", savedLocally: "तुमची माहिती फक्त या उपकरणावर जतन केली जाते.",
   clearProfile: "जतन केलेली माहिती पुसा", profileTitle: "तुमची शेतकरी माहिती",
@@ -6726,6 +6757,40 @@ function Advisory({ t, language, messages, input, setInput, send }: PageProps & 
 }
 
 function Settings({ t, language, setLanguage, profile, clearProfile, navigate }: PageProps & { language: Language; setLanguage: (language: Language) => void; profile: FarmerProfile | null; clearProfile: () => void; navigate: (screen: Screen) => void }) {
+  const [dataGovKey, setDataGovKey] = useState(() => localStorage.getItem(MANDI_API_KEY_STORAGE_KEY) ?? "");
+  const [refreshingPrices, setRefreshingPrices] = useState(false);
+  const [keyStatus, setKeyStatus] = useState<{ kind: "success" | "error"; message: string } | null>(null);
+
+  async function saveDataGovKey(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setRefreshingPrices(true);
+    setKeyStatus(null);
+    try {
+      const key = dataGovKey.trim();
+      if (key) localStorage.setItem(MANDI_API_KEY_STORAGE_KEY, key);
+      else localStorage.removeItem(MANDI_API_KEY_STORAGE_KEY);
+    } catch (error) {
+      console.error("Could not save the data.gov.in API key.", error);
+      setKeyStatus({ kind: "error", message: t("dataGovKeyStorageError") });
+      setRefreshingPrices(false);
+      return;
+    }
+
+    try {
+      const response = await fetchMandiRecords();
+      if (!response.records.length) {
+        setKeyStatus({ kind: "error", message: response.fallbackReason || "data.gov.in returned 0 records" });
+        return;
+      }
+      cacheMandiPrices(response.records);
+      setKeyStatus({ kind: "success", message: t("dataGovKeySaved") });
+    } catch (error) {
+      setKeyStatus({ kind: "error", message: mandiFallbackReason(error) });
+    } finally {
+      setRefreshingPrices(false);
+    }
+  }
+
   return <>
     <PageHeading eyebrow={t("settingsTitle")} title={t("settingsTitle")} description={t("settingsSub")} t={t} />
     <div className="settings-layout">
@@ -6737,6 +6802,14 @@ function Settings({ t, language, setLanguage, profile, clearProfile, navigate }:
         <button className={language === "ta" ? "chosen" : ""} onClick={() => setLanguage("ta")}><span>த</span>தமிழ் {language === "ta" && <b>✓</b>}</button>
         <button className={language === "mr" ? "chosen" : ""} onClick={() => setLanguage("mr")}><span>म</span>मराठी {language === "mr" && <b>✓</b>}</button>
       </div></div></section>
+      <section className="panel settings-card"><div className="settings-icon">⌕</div><div className="settings-card-main">
+        <h2>{t("dataGovKeyTitle")}</h2><p>{t("dataGovKeyHelp")}</p>
+        <form className="data-gov-key-form" onSubmit={saveDataGovKey}>
+          <input type="password" autoComplete="off" aria-label={t("dataGovKeyTitle")} value={dataGovKey} onChange={(event) => { setDataGovKey(event.target.value); setKeyStatus(null); }} />
+          <button type="submit" className="button button-outline" disabled={refreshingPrices}>{refreshingPrices ? t("refreshingPrices") : t("saveAndRefreshPrices")}</button>
+        </form>
+        {keyStatus && <p className={`data-gov-key-status ${keyStatus.kind}`} role={keyStatus.kind === "error" ? "alert" : "status"}>{keyStatus.message}</p>}
+      </div></section>
       <section className="panel settings-card"><div className="settings-icon">♙</div><div className="settings-card-main"><h2>{t("profileSection")}</h2><p>{profile ? `${profile.name} · ${profile.village}, ${profile.district}` : t("noProfile")}</p><small className="muted">{t("savedLocally")}</small><div className="settings-actions"><button className="button button-outline" onClick={() => document.getElementById("profile-form")?.scrollIntoView({ behavior: "smooth" })}>{profile ? t("editProfile") : t("completeProfile")} <span>→</span></button>{profile && <button className="danger-link" onClick={clearProfile}>{t("clearProfile")}</button>}</div></div></section>
       <section className="panel about-card"><div className="about-mark">K✳</div><div><h2>{t("about")}</h2><p>{t("aboutCopy")}</p><button className="text-link" onClick={() => navigate("dashboard")}>{t("dashboard")} <span>→</span></button></div></section>
     </div>

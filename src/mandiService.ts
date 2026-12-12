@@ -26,6 +26,8 @@ export type MandiFilters = {
   commodity?: string;
 };
 
+export const MANDI_API_KEY_STORAGE_KEY = "krishimitra_datagov_key";
+
 export const INDIAN_STATES_AND_UTS = [
   "Andaman and Nicobar Islands",
   "Andhra Pradesh",
@@ -469,6 +471,118 @@ export class MandiServiceError extends Error {
   }
 }
 
+const MANDI_RESOURCE_ID = "9ef84268-d588-465a-a308-a864a43d0070";
+const MANDI_SOURCE_URL = `https://api.data.gov.in/resource/${MANDI_RESOURCE_ID}`;
+
+function usableApiKey(value: string | null | undefined): string {
+  const key = value?.trim() ?? "";
+  return key && !/^your_.*api_key.*$/i.test(key) ? key : "";
+}
+
+function getBrowserMandiApiKey(): string {
+  const environmentKey = usableApiKey(import.meta.env.VITE_DATA_GOV_API_KEY)
+    || usableApiKey(import.meta.env.VITE_DATA_GOV_IN_API_KEY);
+  if (environmentKey) return environmentKey;
+  return usableApiKey(localStorage.getItem(MANDI_API_KEY_STORAGE_KEY));
+}
+
+function normalizeDataGovRecord(value: unknown): MandiRecord | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const fields = Object.fromEntries(
+    Object.entries(value).map(([key, fieldValue]) => [key.toLowerCase().replace(/[^a-z0-9]/g, ""), fieldValue]),
+  );
+  const text = (key: string) => {
+    const fieldValue = fields[key];
+    if (typeof fieldValue !== "string" && typeof fieldValue !== "number") return null;
+    return String(fieldValue).trim() || null;
+  };
+  const price = (key: string) => {
+    const fieldValue = text(key);
+    if (!fieldValue) return null;
+    const parsed = Number(fieldValue.replaceAll(",", ""));
+    return Number.isFinite(parsed) ? parsed : null;
+  };
+  const rawDate = text("arrivaldate");
+  const dateParts = rawDate ? /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(rawDate) : null;
+  const arrivalDate = dateParts
+    ? `${dateParts[3]}-${dateParts[2].padStart(2, "0")}-${dateParts[1].padStart(2, "0")}`
+    : rawDate;
+  const state = text("state");
+  const district = text("district");
+  const market = text("market") ?? text("marketname") ?? text("apmc");
+  const commodity = text("commodity");
+  if (!state || !district || !market || !commodity || !arrivalDate) return null;
+
+  return {
+    state,
+    district,
+    market,
+    commodity,
+    variety: text("variety"),
+    arrivalDate,
+    minPrice: price("minprice") ?? price("minimumprice"),
+    maxPrice: price("maxprice") ?? price("maximumprice"),
+    modalPrice: price("modalprice"),
+  };
+}
+
+async function fetchDirectMandiRecords(
+  filters: MandiFilters,
+  apiKey: string,
+  signal?: AbortSignal,
+): Promise<MandiResponse> {
+  const url = new URL(MANDI_SOURCE_URL);
+  url.searchParams.set("api-key", apiKey);
+  url.searchParams.set("format", "json");
+  url.searchParams.set("limit", "200");
+  for (const [filter, value] of Object.entries(filters)) {
+    if (value?.trim()) url.searchParams.set(`filters[${filter}]`, value.trim());
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(url, { headers: { Accept: "application/json" }, signal });
+  } catch (error) {
+    if (signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) throw error;
+    throw new MandiServiceError("upstream_unavailable", "data.gov.in unavailable");
+  }
+  if (!response.ok) {
+    throw new MandiServiceError("upstream_error", `HTTP ${response.status}`);
+  }
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new MandiServiceError("invalid_upstream_response", "Invalid data.gov.in response");
+  }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw new MandiServiceError("invalid_upstream_response", "Invalid data.gov.in response");
+  }
+
+  const data = payload as Record<string, unknown>;
+  if (!Array.isArray(data.records)) {
+    throw new MandiServiceError("invalid_upstream_response", "Invalid data.gov.in response");
+  }
+  const records = data.records
+    .map(normalizeDataGovRecord)
+    .filter((record): record is MandiRecord => record !== null)
+    .sort((left, right) => right.arrivalDate.localeCompare(left.arrivalDate));
+  if (data.records.length > 0 && records.length === 0) {
+    throw new MandiServiceError("unrecognized_upstream_fields", "Unrecognized data.gov.in fields");
+  }
+
+  const total = Number(data.total);
+  return {
+    records,
+    total: Number.isFinite(total) ? total : records.length,
+    source: "data.gov.in",
+    resourceId: MANDI_RESOURCE_ID,
+    fetchedAt: new Date().toISOString(),
+    ...(records.length === 0 ? { fallbackReason: "data.gov.in returned 0 records" } : {}),
+  };
+}
+
 export async function fetchMandiRecords(filters: MandiFilters = {}, signal?: AbortSignal): Promise<MandiResponse> {
   const url = new URL("/api/mandi", window.location.origin);
   for (const [key, value] of Object.entries(filters)) {
@@ -496,10 +610,15 @@ export async function fetchMandiRecords(filters: MandiFilters = {}, signal?: Abo
 
   const data = payload as Record<string, unknown>;
   if (!response.ok) {
-    throw new MandiServiceError(
+    const serviceError = new MandiServiceError(
       typeof data.error === "string" ? data.error : "api_error",
       typeof data.fallbackReason === "string" ? data.fallbackReason : "",
     );
+    if (serviceError.code === "missing_credentials" || serviceError.fallbackReason === "Missing API key") {
+      const apiKey = getBrowserMandiApiKey();
+      if (apiKey) return fetchDirectMandiRecords(filters, apiKey, signal);
+    }
+    throw serviceError;
   }
   if (
     !Array.isArray(data.records) ||
