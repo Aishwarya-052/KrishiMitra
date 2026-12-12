@@ -2,7 +2,12 @@ export const MANDI_RESOURCE_ID = "9ef84268-d588-465a-a308-a864a43d0070";
 export const MANDI_SOURCE_URL = `https://api.data.gov.in/resource/${MANDI_RESOURCE_ID}`;
 
 export function getMandiApiKey(environment = process.env) {
-  for (const name of ["DATA_GOV_API_KEY", "VITE_DATA_GOV_API_KEY", "DATA_GOV_IN_API_KEY"]) {
+  for (const name of [
+    "DATA_GOV_API_KEY",
+    "DATA_GOV_IN_API_KEY",
+    "VITE_DATA_GOV_API_KEY",
+    "VITE_DATA_GOV_IN_API_KEY",
+  ]) {
     const value = environment[name]?.trim();
     if (value && !/^your_.*api_key.*$/i.test(value)) return value;
   }

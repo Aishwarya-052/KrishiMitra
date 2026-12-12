@@ -4,10 +4,20 @@ import { getMandiApiKey, handleMandiRequest } from "./mandiService.mjs";
 
 const request = () => new Request("http://localhost/api/mandi");
 
-test("resolves either supported API key variable and the legacy alias", () => {
-  assert.equal(getMandiApiKey({ DATA_GOV_API_KEY: " primary ", VITE_DATA_GOV_API_KEY: "secondary" }), "primary");
-  assert.equal(getMandiApiKey({ DATA_GOV_API_KEY: " ", VITE_DATA_GOV_API_KEY: "secondary" }), "secondary");
-  assert.equal(getMandiApiKey({ DATA_GOV_IN_API_KEY: "legacy" }), "legacy");
+test("resolves supported API key variables in precedence order", () => {
+  assert.equal(getMandiApiKey({
+    DATA_GOV_API_KEY: "primary",
+    DATA_GOV_IN_API_KEY: "secondary",
+    VITE_DATA_GOV_API_KEY: "third",
+    VITE_DATA_GOV_IN_API_KEY: "fourth",
+  }), "primary");
+  assert.equal(getMandiApiKey({
+    DATA_GOV_IN_API_KEY: "secondary",
+    VITE_DATA_GOV_API_KEY: "third",
+    VITE_DATA_GOV_IN_API_KEY: "fourth",
+  }), "secondary");
+  assert.equal(getMandiApiKey({ DATA_GOV_API_KEY: " ", VITE_DATA_GOV_API_KEY: "third" }), "third");
+  assert.equal(getMandiApiKey({ VITE_DATA_GOV_IN_API_KEY: "fourth" }), "fourth");
 });
 
 test("reports a missing key without calling data.gov.in", async () => {

@@ -4556,7 +4556,7 @@ function Mandi({ t, isOnline, onSnapshot }: PageProps & { isOnline: boolean; onS
       {updatedLabel && <span>{t("lastUpdatedMandi")}: {updatedLabel}</span>}
       {total > 0 && <span>{total.toLocaleString()} {t("selectedRows")}</span>}
     </div>
-    {error && <div className="mandi-error" role="alert"><strong>{t("mandiErrorTitle")}</strong><p>{mandiErrorMessage(error, t)}</p>{error === "missing_credentials" && <><code>DATA_GOV_API_KEY</code><span> or <code>VITE_DATA_GOV_API_KEY</code></span></>}</div>}
+    {error && <div className="mandi-error" role="alert"><strong>{t("mandiErrorTitle")}</strong><p>{mandiErrorMessage(error, t)}</p>{error === "missing_credentials" && <><code>DATA_GOV_API_KEY</code><span>, <code>DATA_GOV_IN_API_KEY</code>, <code>VITE_DATA_GOV_API_KEY</code>, or <code>VITE_DATA_GOV_IN_API_KEY</code></span></>}</div>}
     {!loading && !error && <SellWaitAdvisor t={t} records={records} commodity={selectedCommodity} />}
     {loading && <div className="mandi-loading panel" role="status"><span className="spinner" />{t("loadingMarkets")}</div>}
     {!loading && !error && !records.length && <div className="mandi-empty panel"><span>⌕</span><h2>{loaded ? t("noDataForFilters") : t("noMarketData")}</h2></div>}
