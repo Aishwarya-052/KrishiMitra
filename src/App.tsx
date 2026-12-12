@@ -12,6 +12,7 @@ import {
   createSampleMandiRecords,
   fetchMandiRecords,
   INDIAN_STATES_AND_UTS,
+  localizeMandiTerm,
   MandiServiceError,
   type MandiRecord,
 } from "./mandiService";
@@ -4130,6 +4131,7 @@ const demoFarmPriceHistory: FarmPricePoint[] = [
 ];
 
 function SellWaitAdvisor({ t, records, commodity }: PageProps & { records: MandiRecord[]; commodity: string }) {
+  const activeLanguage = languageOf(t);
   const history = commodity ? dailyModalPrices(records, commodity) : [];
   const current = history.at(-1);
   const previous = history.at(-2);
@@ -4158,14 +4160,14 @@ function SellWaitAdvisor({ t, records, commodity }: PageProps & { records: Mandi
   const change = current && previous && previous.modalPrice !== 0
     ? ((current.modalPrice - previous.modalPrice) / previous.modalPrice) * 100
     : null;
-  const locale = localeForLanguage(languageOf(t));
+  const locale = localeForLanguage(activeLanguage);
   const changeLabel = change === null
     ? t("noPrice")
     : `${new Intl.NumberFormat(locale, { signDisplay: "exceptZero", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(change)}%`;
   const visibleHistory = history.slice(-5);
   const maximumPrice = Math.max(1, ...visibleHistory.map((point) => point.modalPrice));
   const shareMessage = history.length ? fillTemplate(t("mandiShareMessage"), {
-    "{crop}": commodity,
+    "{crop}": localizeMandiTerm(commodity, activeLanguage),
     "{current}": formatPrice(current?.modalPrice ?? null),
     "{previous}": formatPrice(previous?.modalPrice ?? null),
     "{change}": changeLabel,
@@ -4175,7 +4177,7 @@ function SellWaitAdvisor({ t, records, commodity }: PageProps & { records: Mandi
 
   return <section className="panel sell-wait-advisor">
     <div className="sell-wait-heading">
-      <div><div className="eyebrow">{t("priceAdvisory")}</div><h2>{t("sellWaitTitle")}{commodity ? ` · ${commodity}` : ""}</h2><p>{t("sellWaitSub")}</p></div>
+      <div><div className="eyebrow">{t("priceAdvisory")}</div><h2>{t("sellWaitTitle")}{commodity ? ` · ${localizeMandiTerm(commodity, activeLanguage)}` : ""}</h2><p>{t("sellWaitSub")}</p></div>
       <div className="sell-wait-heading-actions">{shareMessage && <button type="button" className="button button-outline whatsapp-share" onClick={() => shareOnWhatsApp(shareMessage)}><span aria-hidden="true">◉</span>{t("shareWhatsapp")}</button>}<span className="sell-wait-icon" aria-hidden="true">↗</span></div>
     </div>
     {!commodity
@@ -4231,6 +4233,7 @@ function mergeSampleMandiRecords(records: readonly MandiRecord[]) {
 }
 
 function Mandi({ t, isOnline, onSnapshot }: PageProps & { isOnline: boolean; onSnapshot: (snapshot: MandiSnapshot | null) => void }) {
+  const activeLanguage = languageOf(t);
   const [cachedPrices] = useState(readCachedMandiPrices);
   const [dataSource, setDataSource] = useState<MandiDataSource>(cachedPrices ? "cached" : "sample");
   const [records, setRecords] = useState<MandiRecord[]>(cachedPrices?.records ?? []);
@@ -4438,7 +4441,11 @@ function Mandi({ t, isOnline, onSnapshot }: PageProps & { isOnline: boolean; onS
     (!selectedDistrict || record.district === selectedDistrict) &&
     (!selectedMarket || record.market === selectedMarket),
   ).map((record) => record.commodity));
-  const matchingCommodities = commodities.filter((commodity) => commodity.toLocaleLowerCase().includes(commodityQuery.trim().toLocaleLowerCase()));
+  const normalizedCommodityQuery = commodityQuery.trim().toLocaleLowerCase();
+  const matchingCommodities = commodities.filter((commodity) =>
+    commodity.toLocaleLowerCase().includes(normalizedCommodityQuery) ||
+    localizeMandiTerm(commodity, activeLanguage).toLocaleLowerCase().includes(normalizedCommodityQuery),
+  );
   const sortedRecords = [...records].sort((a, b) => b.arrivalDate.localeCompare(a.arrivalDate));
 
   const comparisonByMarket = new Map<string, MandiRecord>();
@@ -4483,7 +4490,7 @@ function Mandi({ t, isOnline, onSnapshot }: PageProps & { isOnline: boolean; onS
     }
   }
   const updatedLabel = fetchedAt
-    ? new Date(fetchedAt).toLocaleString(localeForLanguage(languageOf(t)), { dateStyle: "medium", timeStyle: "short" })
+    ? new Date(fetchedAt).toLocaleString(localeForLanguage(activeLanguage), { dateStyle: "medium", timeStyle: "short" })
     : "";
 
   function chooseCommodity(value: string) {
@@ -4502,21 +4509,21 @@ function Mandi({ t, isOnline, onSnapshot }: PageProps & { isOnline: boolean; onS
       <div className="mandi-filters">
         <label>{t("state")}<select value={selectedState} disabled={loading && stateOptions.length === 0} onChange={(event) => {
           setSelectedState(event.target.value); setSelectedDistrict(""); setSelectedMarket(""); chooseCommodity("");
-        }}><option value="">{t("selectState")}</option>{stateOptions.map((state) => <option value={state} key={state}>{state}</option>)}</select></label>
+        }}><option value="">{t("selectState")}</option>{stateOptions.map((state) => <option value={state} key={state}>{localizeMandiTerm(state, activeLanguage)}</option>)}</select></label>
         <label>{t("districtLabel")}<select value={selectedDistrict} disabled={!selectedState} onChange={(event) => {
           setSelectedDistrict(event.target.value); setSelectedMarket(""); chooseCommodity("");
-        }}><option value="">{t("selectDistrict")}</option>{districts.map((district) => <option value={district} key={district}>{district}</option>)}</select></label>
+        }}><option value="">{t("selectDistrict")}</option>{districts.map((district) => <option value={district} key={district}>{localizeMandiTerm(district, activeLanguage)}</option>)}</select></label>
         <label>{t("market")}<select value={selectedMarket} disabled={!selectedState} onChange={(event) => {
           setSelectedMarket(event.target.value); chooseCommodity("");
-        }}><option value="">{t("selectMarket")}</option>{markets.map((market) => <option value={market} key={market}>{market}</option>)}</select></label>
-        <div className="commodity-picker"><label htmlFor="commodity-search">{t("searchCrop")}</label><input id="commodity-search" role="combobox" aria-expanded={commodityMenuOpen} aria-controls="commodity-options" aria-autocomplete="list" value={commodityQuery} placeholder={t("cropSearchPlaceholder")} onFocus={() => setCommodityMenuOpen(true)} onChange={(event) => {
+        }}><option value="">{t("selectMarket")}</option>{markets.map((market) => <option value={market} key={market}>{localizeMandiTerm(market, activeLanguage)}</option>)}</select></label>
+        <div className="commodity-picker"><label htmlFor="commodity-search">{t("searchCrop")}</label><input id="commodity-search" role="combobox" aria-expanded={commodityMenuOpen} aria-controls="commodity-options" aria-autocomplete="list" value={selectedCommodity ? localizeMandiTerm(selectedCommodity, activeLanguage) : commodityQuery} placeholder={t("cropSearchPlaceholder")} onFocus={() => setCommodityMenuOpen(true)} onChange={(event) => {
           setCommodityQuery(event.target.value); setSelectedCommodity(""); setCommodityMenuOpen(true);
         }} onKeyDown={(event) => {
           if (event.key === "Escape") setCommodityMenuOpen(false);
           if (event.key === "Enter" && matchingCommodities.length) { event.preventDefault(); chooseCommodity(matchingCommodities[0]); }
         }} />
           {commodityMenuOpen && <div className="commodity-options" id="commodity-options" role="listbox">{matchingCommodities.length
-            ? matchingCommodities.slice(0, 30).map((commodity) => <button type="button" role="option" aria-selected={selectedCommodity === commodity} key={commodity} onMouseDown={(event) => event.preventDefault()} onClick={() => chooseCommodity(commodity)}>{commodity}</button>)
+            ? matchingCommodities.slice(0, 30).map((commodity) => <button type="button" role="option" aria-selected={selectedCommodity === commodity} key={commodity} onMouseDown={(event) => event.preventDefault()} onClick={() => chooseCommodity(commodity)}>{localizeMandiTerm(commodity, activeLanguage)}</button>)
             : <span>{t("noCrops")}</span>}</div>}
         </div>
       </div>
@@ -4536,14 +4543,14 @@ function Mandi({ t, isOnline, onSnapshot }: PageProps & { isOnline: boolean; onS
     {loading && <div className="mandi-loading panel" role="status"><span className="spinner" />{t("loadingMarkets")}</div>}
     {!loading && !error && !records.length && <div className="mandi-empty panel"><span>⌕</span><h2>{loaded ? t("noDataForFilters") : t("noMarketData")}</h2></div>}
     {!loading && !error && records.length > 0 && <>
-      <section className="panel table-panel mandi-table-panel"><div className="table-heading"><div><h2>{selectedCommodity || t("mandiTitle")}</h2><p>{records.length} {t("selectedRows")}</p></div><span className={`demo-badge ${dataSource === "live" ? "source-badge" : ""}`} title={dataSource === "live" ? undefined : fallbackReason || t("sampleCachedMandiData")}><i />{dataSource === "live" ? "Live AGMARKNET Data" : t("sampleCachedMandiData")}</span></div>
-        <div className="table-scroll"><table><thead><tr><th>{t("commodity")}</th><th>{t("market")}</th><th>{t("districtLabel")}</th><th>{t("variety")}</th><th>{t("arrivalDate")}</th><th>{t("minPrice")}</th><th>{t("maxPrice")}</th><th>{t("modalPrice")}</th></tr></thead><tbody>{sortedRecords.slice(0, 250).map((record, index) => <tr key={`${record.arrivalDate}-${record.market}-${record.commodity}-${record.variety}-${index}`}><td>{record.commodity}</td><td>{record.market}</td><td>{record.district}</td><td>{record.variety || t("noVariety")}</td><td>{formatMandiDate(record.arrivalDate, languageOf(t))}</td><td>{formatPrice(record.minPrice)}</td><td>{formatPrice(record.maxPrice)}</td><td className="price-cell">{formatPrice(record.modalPrice)}</td></tr>)}</tbody></table></div>
+      <section className="panel table-panel mandi-table-panel"><div className="table-heading"><div><h2>{selectedCommodity ? localizeMandiTerm(selectedCommodity, activeLanguage) : t("mandiTitle")}</h2><p>{records.length} {t("selectedRows")}</p></div><span className={`demo-badge ${dataSource === "live" ? "source-badge" : ""}`} title={dataSource === "live" ? undefined : fallbackReason || t("sampleCachedMandiData")}><i />{dataSource === "live" ? "Live AGMARKNET Data" : t("sampleCachedMandiData")}</span></div>
+        <div className="table-scroll"><table><thead><tr><th>{t("commodity")}</th><th>{t("market")}</th><th>{t("districtLabel")}</th><th>{t("variety")}</th><th>{t("arrivalDate")}</th><th>{t("minPrice")}</th><th>{t("maxPrice")}</th><th>{t("modalPrice")}</th></tr></thead><tbody>{sortedRecords.slice(0, 250).map((record, index) => <tr key={`${record.arrivalDate}-${record.market}-${record.commodity}-${record.variety}-${index}`}><td>{localizeMandiTerm(record.commodity, activeLanguage)}</td><td>{localizeMandiTerm(record.market, activeLanguage)}</td><td>{localizeMandiTerm(record.district, activeLanguage)}</td><td>{record.variety ? localizeMandiTerm(record.variety, activeLanguage) : t("noVariety")}</td><td>{formatMandiDate(record.arrivalDate, activeLanguage)}</td><td>{formatPrice(record.minPrice)}</td><td>{formatPrice(record.maxPrice)}</td><td className="price-cell">{formatPrice(record.modalPrice)}</td></tr>)}</tbody></table></div>
         <div className="mandi-mobile-cards" aria-label={t("mandiTitle")}>{sortedRecords.slice(0, 250).map((record, index) => <article className="mandi-mobile-card" key={`${record.arrivalDate}-${record.market}-${record.commodity}-${record.variety}-${index}`}>
-          <div className="mandi-mobile-card-heading"><span>{t("commodity")}</span><strong>{record.commodity}</strong></div>
+          <div className="mandi-mobile-card-heading"><span>{t("commodity")}</span><strong>{localizeMandiTerm(record.commodity, activeLanguage)}</strong></div>
           <div className="mandi-mobile-card-details">
-            <div><span>{t("variety")}</span><strong>{record.variety || t("noVariety")}</strong></div>
-            <div><span>{t("market")} / {t("districtLabel")}</span><strong>{record.market}<small>{record.district}</small></strong></div>
-            <div><span>{t("arrivalDate")}</span><strong>{formatMandiDate(record.arrivalDate, languageOf(t))}</strong></div>
+            <div><span>{t("variety")}</span><strong>{record.variety ? localizeMandiTerm(record.variety, activeLanguage) : t("noVariety")}</strong></div>
+            <div><span>{t("market")} / {t("districtLabel")}</span><strong>{localizeMandiTerm(record.market, activeLanguage)}<small>{localizeMandiTerm(record.district, activeLanguage)}</small></strong></div>
+            <div><span>{t("arrivalDate")}</span><strong>{formatMandiDate(record.arrivalDate, activeLanguage)}</strong></div>
           </div>
           <div className="mandi-mobile-card-prices">
             <div><span>{t("minPrice")}</span><strong>{formatPrice(record.minPrice)}</strong></div>
@@ -4553,12 +4560,12 @@ function Mandi({ t, isOnline, onSnapshot }: PageProps & { isOnline: boolean; onS
         </article>)}</div>
         <div className="table-footnote"><span>ⓘ</span>{t("sourceUnitNote")}</div>
       </section>
-      <section className="panel mandi-comparison"><div className="mandi-section-heading"><div><div className="eyebrow">{selectedState}</div><h2>{t("compareMarkets")}{selectedCommodity ? ` · ${selectedCommodity}` : ""}</h2></div><button className="button button-outline" onClick={() => setSortAscending((ascending) => !ascending)}>{t("sortByModal")}: {t(sortAscending ? "ascending" : "descending")}</button></div>
-        {comparisons.length > 0 ? <div className="comparison-grid">{comparisons.map((record, index) => <article className="comparison-card" key={`${record.market}-${record.arrivalDate}`}><div><strong>{record.market}</strong><small>{record.district}</small></div><b className={index === 0 ? "comparison-low" : index === comparisons.length - 1 ? "comparison-high" : ""}>{formatPrice(record.modalPrice)}</b><span>{t("minPrice")}: {formatPrice(record.minPrice)} · {t("maxPrice")}: {formatPrice(record.maxPrice)}</span><small>{t("arrivalDate")}: {formatMandiDate(record.arrivalDate, languageOf(t))}</small></article>)}</div> : <p className="mandi-history-empty">{selectedCommodity ? t("noCompareData") : t("chooseCropForCompare")}</p>}
-        {highestPrice && lowestPrice && highestPrice.market !== lowestPrice.market && <div className="price-advisory"><div><strong>{t("highestReported")}</strong><span>{highestPrice.market} · {formatPrice(highestPrice.modalPrice)}</span></div><div><strong>{t("lowestReported")}</strong><span>{lowestPrice.market} · {formatPrice(lowestPrice.modalPrice)}</span></div></div>}
+      <section className="panel mandi-comparison"><div className="mandi-section-heading"><div><div className="eyebrow">{localizeMandiTerm(selectedState, activeLanguage)}</div><h2>{t("compareMarkets")}{selectedCommodity ? ` · ${localizeMandiTerm(selectedCommodity, activeLanguage)}` : ""}</h2></div><button className="button button-outline" onClick={() => setSortAscending((ascending) => !ascending)}>{t("sortByModal")}: {t(sortAscending ? "ascending" : "descending")}</button></div>
+        {comparisons.length > 0 ? <div className="comparison-grid">{comparisons.map((record, index) => <article className="comparison-card" key={`${record.market}-${record.arrivalDate}`}><div><strong>{localizeMandiTerm(record.market, activeLanguage)}</strong><small>{localizeMandiTerm(record.district, activeLanguage)}</small></div><b className={index === 0 ? "comparison-low" : index === comparisons.length - 1 ? "comparison-high" : ""}>{formatPrice(record.modalPrice)}</b><span>{t("minPrice")}: {formatPrice(record.minPrice)} · {t("maxPrice")}: {formatPrice(record.maxPrice)}</span><small>{t("arrivalDate")}: {formatMandiDate(record.arrivalDate, activeLanguage)}</small></article>)}</div> : <p className="mandi-history-empty">{selectedCommodity ? t("noCompareData") : t("chooseCropForCompare")}</p>}
+        {highestPrice && lowestPrice && highestPrice.market !== lowestPrice.market && <div className="price-advisory"><div><strong>{t("highestReported")}</strong><span>{localizeMandiTerm(highestPrice.market, activeLanguage)} · {formatPrice(highestPrice.modalPrice)}</span></div><div><strong>{t("lowestReported")}</strong><span>{localizeMandiTerm(lowestPrice.market, activeLanguage)} · {formatPrice(lowestPrice.modalPrice)}</span></div></div>}
         <p className="transport-warning">{t("transportNote")}</p>
       </section>
-      <section className="panel mandi-history"><div className="mandi-section-heading"><div><div className="eyebrow">{selectedCommodity || t("commodity")}</div><h2>{t("priceHistory")}</h2></div><div className="date-filters"><label>{t("fromDate")}<input type="date" min={availableDates[0]} max={defaultTo} value={dateFrom || defaultFrom} onChange={(event) => setDateFrom(event.target.value)} /></label><label>{t("toDate")}<input type="date" min={availableDates[0]} max={defaultTo} value={dateTo || defaultTo} onChange={(event) => setDateTo(event.target.value)} /></label></div></div>
+      <section className="panel mandi-history"><div className="mandi-section-heading"><div><div className="eyebrow">{selectedCommodity ? localizeMandiTerm(selectedCommodity, activeLanguage) : t("commodity")}</div><h2>{t("priceHistory")}</h2></div><div className="date-filters"><label>{t("fromDate")}<input type="date" min={availableDates[0]} max={defaultTo} value={dateFrom || defaultFrom} onChange={(event) => setDateFrom(event.target.value)} /></label><label>{t("toDate")}<input type="date" min={availableDates[0]} max={defaultTo} value={dateTo || defaultTo} onChange={(event) => setDateTo(event.target.value)} /></label></div></div>
         {historyValues.length > 0 ? <div className="history-bars" role="img" aria-label={t("priceHistory")}>{historyValues.map((entry) => <div className="history-point" key={entry.date}><strong>{formatPrice(entry.modalPrice)}</strong><span><i style={{ height: `${Math.max(8, entry.modalPrice / maximumHistoryPrice * 100)}%` }} /></span><small>{formatMandiDate(entry.date, languageOf(t))}</small></div>)}</div> : <p className="mandi-history-empty">{t("noHistory")}</p>}
         {missingDates.length > 0 && <div className="missing-date-note"><strong>{t("missingDates")}:</strong> {missingDates.map((date) => formatMandiDate(date, languageOf(t))).join(", ")}{missingDates.length > 31 ? "…" : ""}</div>}
         <p className="history-method">{t("sourceUnitNote")}</p>
