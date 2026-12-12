@@ -34,3 +34,17 @@ test("reports timeout and HTTP status fallback reasons", async () => {
   const statusResponse = await handleMandiRequest(request(), "test-key", async () => new Response("", { status: 429 }));
   assert.equal((await statusResponse.json()).fallbackReason, "HTTP 429");
 });
+
+test("requests the AGMARKNET resource with the configured key and 100-record JSON limit", async () => {
+  let upstreamUrl;
+  const response = await handleMandiRequest(request(), "test-key", async (url) => {
+    upstreamUrl = new URL(url);
+    return Response.json({ records: [], total: 0 });
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(upstreamUrl.origin + upstreamUrl.pathname, "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070");
+  assert.equal(upstreamUrl.searchParams.get("api-key"), "test-key");
+  assert.equal(upstreamUrl.searchParams.get("format"), "json");
+  assert.equal(upstreamUrl.searchParams.get("limit"), "100");
+});

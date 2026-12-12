@@ -394,7 +394,7 @@ td:first-child { color: #455b49; font-weight: 600; }
 .mandi-table-panel .source-badge { font-size: 7px; letter-spacing: .3px; }
 .mandi-table-panel .demo-badge { max-width: 230px; white-space: normal; text-align: center; line-height: 1.35; }
 .mandi-mobile-cards { display: none; }
-.mandi-fallback-reason { color: #94703b; font-size: 8px; line-height: 1.4; }
+.mandi-fallback-reason { max-width: 100%; color: #94703b; font-size: 8px; line-height: 1.4; overflow-wrap: anywhere; }
 .mandi-comparison, .mandi-history { padding: 17px; margin-bottom: 14px; }
 .mandi-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .mandi-section-heading .eyebrow { margin-bottom: 5px; }

@@ -4256,7 +4256,9 @@ function Mandi({ t, isOnline, onSnapshot }: PageProps & { isOnline: boolean; onS
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [fallbackReason, setFallbackReason] = useState("");
+  const [fallbackReason, setFallbackReason] = useState(cachedPrices
+    ? isOnline ? "Cached data while live prices refresh" : "Offline"
+    : "");
   const [total, setTotal] = useState(0);
   const [fetchedAt, setFetchedAt] = useState(cachedPrices?.timestamp ?? "");
   const [refreshCount, setRefreshCount] = useState(0);
@@ -4551,7 +4553,7 @@ function Mandi({ t, isOnline, onSnapshot }: PageProps & { isOnline: boolean; onS
       <span>◉ &nbsp;{dataSource === "sample" ? t("sampleDataSource") : dataSource === "sample-cached" ? t("mixedDataSource") : t("marketApiSource")}</span>
       {dataSource !== "live" && <>
         <span className="demo-badge mandi-fallback-badge" title={fallbackReason || t("sampleCachedMandiData")} aria-label={`${t("sampleCachedMandiData")}${fallbackReason ? `: ${fallbackReason}` : ""}`}><i />{t("sampleCachedMandiData")}</span>
-        {fallbackReason && <small className="mandi-fallback-reason">{fallbackReason}</small>}
+        {fallbackReason && <small lang="en" translate="no" className="mandi-fallback-reason">{fallbackReason}</small>}
       </>}
       {updatedLabel && <span>{t("lastUpdatedMandi")}: {updatedLabel}</span>}
       {total > 0 && <span>{total.toLocaleString()} {t("selectedRows")}</span>}

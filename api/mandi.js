@@ -24,7 +24,6 @@ export default async function handler(req, res) {
       new Request(requestUrl, { method: req.method ?? "GET" }),
       getMandiApiKey(process.env),
       fetch,
-      { limit: 200 },
     );
     const payload = await apiResponse.json();
     const status = apiResponse.ok ? 200 : apiResponse.status === 405 ? 405 : 503;

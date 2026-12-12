@@ -88,7 +88,7 @@ function jsonResponse(status, body) {
   });
 }
 
-export async function handleMandiRequest(request, apiKey, fetcher = fetch, options = {}) {
+export async function handleMandiRequest(request, apiKey, fetcher = fetch) {
   if (request.method !== "GET") {
     return jsonResponse(405, { error: "method_not_allowed" });
   }
@@ -102,10 +102,9 @@ export async function handleMandiRequest(request, apiKey, fetcher = fetch, optio
 
   const requestUrl = new URL(request.url);
   const upstreamUrl = new URL(MANDI_SOURCE_URL);
-  const limit = Number.isInteger(options.limit) && options.limit > 0 ? options.limit : 1000;
   upstreamUrl.searchParams.set("api-key", resolvedKey);
   upstreamUrl.searchParams.set("format", "json");
-  upstreamUrl.searchParams.set("limit", String(limit));
+  upstreamUrl.searchParams.set("limit", "100");
   upstreamUrl.searchParams.set("offset", "0");
 
   const filters = [
@@ -123,7 +122,7 @@ export async function handleMandiRequest(request, apiKey, fetcher = fetch, optio
   try {
     upstream = await fetcher(upstreamUrl, {
       headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(15_000),
     });
   } catch (error) {
     const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
