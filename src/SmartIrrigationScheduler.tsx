@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { WeatherForecast, WeatherLocation } from "./weatherService";
 
 type Language = "en" | "kn";
-type Crop = "paddy" | "ragi" | "tomato" | "cotton" | "maize" | "chilli" | "pulses";
+type Crop = "paddy" | "ragi" | "tomato" | "cotton" | "maize" | "chilli" | "pulses" | "onion" | "groundnut" | "arecanut";
 type Soil = "red" | "black" | "loamy" | "sandy";
 type Stage = "sowing" | "vegetative" | "flowering" | "harvesting";
 type Moisture = "dry" | "adequate" | "wet";
@@ -28,6 +28,9 @@ const copy = {
     maize: "Maize",
     chilli: "Chilli",
     pulses: "Pulses",
+    onion: "Onion",
+    groundnut: "Groundnut",
+    arecanut: "Arecanut",
     redSoil: "Red Soil",
     blackSoil: "Black Cotton Soil",
     loamySoil: "Loamy",
@@ -94,6 +97,9 @@ const copy = {
     maize: "ಮೆಕ್ಕೆಜೋಳ",
     chilli: "ಮೆಣಸಿನಕಾಯಿ",
     pulses: "ಬೇಳೆಕಾಳು",
+    onion: "ಈರುಳ್ಳಿ",
+    groundnut: "ಶೇಂಗಾ",
+    arecanut: "ಅಡಿಕೆ",
     redSoil: "ಕೆಂಪು ಮಣ್ಣು",
     blackSoil: "ಕಪ್ಪು ಹತ್ತಿ ಮಣ್ಣು",
     loamySoil: "ಲೋಮಿ ಮಣ್ಣು",
@@ -151,6 +157,9 @@ const crops: { value: Crop; label: keyof typeof copy.en }[] = [
   { value: "maize", label: "maize" },
   { value: "chilli", label: "chilli" },
   { value: "pulses", label: "pulses" },
+  { value: "onion", label: "onion" },
+  { value: "groundnut", label: "groundnut" },
+  { value: "arecanut", label: "arecanut" },
 ];
 const soils: { value: Soil; label: keyof typeof copy.en; profileValues: string[] }[] = [
   { value: "red", label: "redSoil", profileValues: ["Red soil"] },
@@ -189,14 +198,18 @@ type Props = {
   forecast: WeatherForecast | null;
   location: WeatherLocation | null;
   profileSoil: string;
+  initialCrop?: string;
 };
 
-export default function SmartIrrigationScheduler({ language, forecast, location, profileSoil }: Props) {
-  const [crop, setCrop] = useState<Crop | "">("");
+export default function SmartIrrigationScheduler({ language, forecast, location, profileSoil, initialCrop }: Props) {
+  const [crop, setCrop] = useState<Crop | "">(() => crops.find((option) => option.value === initialCrop)?.value ?? "");
   const [soil, setSoil] = useState<Soil | "">(() => soilFromProfile(profileSoil));
   const [stage, setStage] = useState<Stage | "">("");
   const [moisture, setMoisture] = useState<Moisture | "">("");
   const t = (key: keyof typeof copy.en) => copy[language][key];
+  useEffect(() => {
+    setCrop(crops.find((option) => option.value === initialCrop)?.value ?? "");
+  }, [initialCrop]);
   const today = forecast?.daily[0] ?? null;
   const currentRain = forecast?.current.precipitation ?? null;
   const rainProbability = today?.precipitationProbability ?? null;

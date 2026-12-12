@@ -357,11 +357,13 @@ export default function KrishiAssistant({
   onLanguageChange,
   weatherContext,
   marketContext,
+  promptRequest,
 }: {
   language: Language;
   onLanguageChange: (language: Language) => void;
   weatherContext: AssistantWeatherContext | null;
   marketContext: AssistantMarketContext | null;
+  promptRequest?: { id: number; prompt: string } | null;
 }) {
   const [assistantLanguage, setAssistantLanguage] = useState(language);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
@@ -403,6 +405,13 @@ export default function KrishiAssistant({
   const quickQuestions = quickAskQuestions[assistantLanguage];
 
   useEffect(() => setAssistantLanguage(language), [language]);
+
+  useEffect(() => {
+    if (!promptRequest) return;
+    setInput(promptRequest.prompt);
+    setError("");
+    setOpen(true);
+  }, [promptRequest]);
 
   useEffect(() => {
     const player = createSpeechPlayer(

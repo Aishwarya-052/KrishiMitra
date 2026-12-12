@@ -16,10 +16,11 @@ import {
 } from "./mandiService";
 import GovtSchemesFinder from "./GovtSchemesFinder";
 import SmartIrrigationScheduler from "./SmartIrrigationScheduler";
+import CropLifecycleGuide from "./CropLifecycleGuide";
 import KrishiAssistant, { type AssistantMarketContext, type AssistantWeatherContext } from "./KrishiAssistant";
 import { speakText } from "./speech";
 
-type Screen = "dashboard" | "weather" | "mandi" | "profit" | "smartFarm" | "irrigation" | "soil" | "crops" | "rotation" | "cropDoctor" | "schemes" | "advisory" | "settings";
+type Screen = "dashboard" | "weather" | "mandi" | "profit" | "smartFarm" | "irrigation" | "soil" | "crops" | "rotation" | "cropGuide" | "cropDoctor" | "schemes" | "advisory" | "settings";
 type Language = "en" | "kn" | "hi" | "te" | "ta" | "mr";
 type DeferredInstallPrompt = Event & {
   prompt: () => Promise<void>;
@@ -208,7 +209,7 @@ const text = {
   en: {
     dashboard: "Dashboard", weather: "Weather", mandi: "Mandi prices", profit: "Profit calculator", smartFarm: "Smart Farm", irrigationPlanner: "Irrigation planner", soil: "Soil profile",
     navMain: "Main", navFarmPlanners: "Farm planners", navCropSupport: "Crop Doctor & schemes",
-    cropDoctor: "Crop Doctor", schemes: "Schemes & Subsidies",
+    cropDoctor: "Crop Doctor", cropGuide: "A-Z Crop Guide", schemes: "Schemes & Subsidies",
     crops: "Crop suggestions", cropRotation: "Crop rotation planner", advisory: "Advisory chat", settings: "Settings",
     greeting: "Good morning", welcome: "Your farm, one step ahead.", demo: "DEMO DATA",
     demoNote: "Sample information for this prototype — not live or location-specific.",
@@ -217,7 +218,7 @@ const text = {
     viewMarket: "Explore prices", yourFarm: "Your farm profile", addFarm: "Add your farm details",
     editProfile: "Edit profile", setupPrompt: "Personalise your suggestions by adding a few farm details.",
     completeProfile: "Set up your profile", quickActions: "Quick actions", askMitra: "Ask KrishiMitra",
-    quickHelp: "HERE TO HELP", quickAskSubtitle: "A question on your mind?", quickSoilSubtitle: "Know your soil better", quickCropSubtitle: "Ideas for the season",
+    quickHelp: "HERE TO HELP", quickAskSubtitle: "A question on your mind?", quickSoilSubtitle: "Know your soil better", quickCropSubtitle: "Ideas for the season", cropGuideSubtitle: "Grow each crop, step by step",
     soilCheck: "Check soil guide", cropPlanner: "Explore crop ideas", fieldNote: "A little care today goes a long way.",
     weatherTitle: "Weather outlook", weatherSub: "Search a city, district or village for current conditions and a seven-day forecast.",
     currentConditions: "CURRENT CONDITIONS", feelsLike: "Feels like", wind: "Wind",
@@ -472,7 +473,7 @@ const text = {
   kn: {
     dashboard: "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್", weather: "ಹವಾಮಾನ", mandi: "ಮಾರುಕಟ್ಟೆ ದರ", profit: "ಲಾಭದ ಲೆಕ್ಕಾಚಾರ", smartFarm: "ಸ್ಮಾರ್ಟ್ ಕೃಷಿ", irrigationPlanner: "ನೀರಾವರಿ ಯೋಜಕ", soil: "ಮಣ್ಣಿನ ವಿವರ",
     navMain: "ಮುಖ್ಯ", navFarmPlanners: "ಕೃಷಿ ಯೋಜನೆ", navCropSupport: "ಬೆಳೆ ವೈದ್ಯ ಮತ್ತು ಯೋಜನೆಗಳು",
-    cropDoctor: "ಬೆಳೆ ವೈದ್ಯ", schemes: "ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು",
+    cropDoctor: "ಬೆಳೆ ವೈದ್ಯ", cropGuide: "A-Z ಬೆಳೆ ಮಾರ್ಗದರ್ಶಿ", schemes: "ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು",
     crops: "ಬೆಳೆ ಸಲಹೆಗಳು", cropRotation: "ಬೆಳೆ ಪರಿವರ್ತನೆ ಯೋಜಕ", advisory: "ಸಲಹೆ ಚಾಟ್", settings: "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
     greeting: "ಶುಭೋದಯ", welcome: "ನಿಮ್ಮ ಕೃಷಿ, ಒಂದು ಹೆಜ್ಜೆ ಮುಂದೆ.", demo: "ಡೆಮೋ ಮಾಹಿತಿ",
     demoNote: "ಈ ಮಾದರಿಯ ಮಾಹಿತಿಯು ಪ್ರಾತ್ಯಕ್ಷಿಕೆಗಾಗಿ ಮಾತ್ರ — ನೈಜ ಅಥವಾ ಸ್ಥಳಾಧಾರಿತವಲ್ಲ.",
@@ -481,7 +482,7 @@ const text = {
     viewMarket: "ದರಗಳನ್ನು ನೋಡಿ", yourFarm: "ನಿಮ್ಮ ಕೃಷಿ ಪ್ರೊಫೈಲ್", addFarm: "ನಿಮ್ಮ ಕೃಷಿ ವಿವರ ಸೇರಿಸಿ",
     editProfile: "ಪ್ರೊಫೈಲ್ ತಿದ್ದು", setupPrompt: "ನಿಮ್ಮ ಸಲಹೆಗಳಿಗೆ ಕೆಲವು ಕೃಷಿ ವಿವರಗಳನ್ನು ಸೇರಿಸಿ.",
     completeProfile: "ಪ್ರೊಫೈಲ್ ಸಿದ್ಧಪಡಿಸಿ", quickActions: "ತ್ವರಿತ ಆಯ್ಕೆಗಳು", askMitra: "ಕೃಷಿಮಿತ್ರನನ್ನು ಕೇಳಿ",
-    quickHelp: "ನಿಮ್ಮ ನೆರವಿಗೆ", quickAskSubtitle: "ನಿಮ್ಮ ಪ್ರಶ್ನೆ ಕೇಳಿ", quickSoilSubtitle: "ನಿಮ್ಮ ಮಣ್ಣನ್ನು ತಿಳಿಯಿರಿ", quickCropSubtitle: "ಈ ಹಂಗಾಮಿನ ಕಲ್ಪನೆಗಳು",
+    quickHelp: "ನಿಮ್ಮ ನೆರವಿಗೆ", quickAskSubtitle: "ನಿಮ್ಮ ಪ್ರಶ್ನೆ ಕೇಳಿ", quickSoilSubtitle: "ನಿಮ್ಮ ಮಣ್ಣನ್ನು ತಿಳಿಯಿರಿ", quickCropSubtitle: "ಈ ಹಂಗಾಮಿನ ಕಲ್ಪನೆಗಳು", cropGuideSubtitle: "ಹಂತ ಹಂತವಾಗಿ ಬೆಳೆ ಬೆಳೆಸಿ",
     soilCheck: "ಮಣ್ಣಿನ ಮಾರ್ಗದರ್ಶಿ", cropPlanner: "ಬೆಳೆ ಕಲ್ಪನೆಗಳನ್ನು ನೋಡಿ", fieldNote: "ಇಂದಿನ ಚಿಕ್ಕ ಕಾಳಜಿ ನಾಳೆ ಉತ್ತಮ ಫಲ ನೀಡುತ್ತದೆ.",
     weatherTitle: "ಹವಾಮಾನ ಮುನ್ಸೂಚನೆ", weatherSub: "ಪ್ರಸ್ತುತ ಹವಾಮಾನ ಮತ್ತು ಏಳು ದಿನಗಳ ಮುನ್ಸೂಚನೆಗಾಗಿ ನಗರ, ಜಿಲ್ಲೆ ಅಥವಾ ಗ್ರಾಮ ಹುಡುಕಿ.",
     currentConditions: "ಪ್ರಸ್ತುತ ಸ್ಥಿತಿ", feelsLike: "ಅನುಭವದ ತಾಪಮಾನ", wind: "ಗಾಳಿ",
@@ -745,6 +746,7 @@ const navItems: { id: Screen; icon: string; key: keyof typeof text.en }[] = [
   { id: "soil", icon: "◉", key: "soil" },
   { id: "crops", icon: "❋", key: "crops" },
   { id: "rotation", icon: "↻", key: "cropRotation" },
+  { id: "cropGuide", icon: "🌱", key: "cropGuide" },
   { id: "cropDoctor", icon: "✚", key: "cropDoctor" },
   { id: "schemes", icon: "▣", key: "schemes" },
   { id: "advisory", icon: "✳", key: "advisory" },
@@ -753,7 +755,7 @@ const navItems: { id: Screen; icon: string; key: keyof typeof text.en }[] = [
 
 const navigationSections: { key: keyof typeof text.en; itemIds: Screen[] }[] = [
   { key: "navMain", itemIds: ["dashboard", "weather", "mandi", "settings"] },
-  { key: "navFarmPlanners", itemIds: ["profit", "smartFarm", "irrigation", "soil", "crops", "rotation"] },
+  { key: "navFarmPlanners", itemIds: ["profit", "smartFarm", "irrigation", "soil", "crops", "rotation", "cropGuide"] },
   { key: "navCropSupport", itemIds: ["cropDoctor", "schemes", "advisory"] },
 ];
 
@@ -914,13 +916,13 @@ const hindiText: Partial<Record<keyof typeof text.en, string>> = {
   dashboard: "डैशबोर्ड", weather: "मौसम", mandi: "मंडी भाव", profit: "लाभ कैलकुलेटर",
   navMain: "मुख्य", navFarmPlanners: "कृषि योजनाएँ", navCropSupport: "फसल डॉक्टर और योजनाएँ",
   smartFarm: "स्मार्ट कृषि", irrigationPlanner: "सिंचाई योजना", soil: "मिट्टी प्रोफ़ाइल",
-  cropDoctor: "फसल डॉक्टर", schemes: "सरकारी योजनाएँ", crops: "फसल सुझाव", cropRotation: "फसल चक्र योजनाकार",
+  cropDoctor: "फसल डॉक्टर", cropGuide: "A-Z फसल मार्गदर्शिका", schemes: "सरकारी योजनाएँ", crops: "फसल सुझाव", cropRotation: "फसल चक्र योजनाकार",
   advisory: "कृषि सलाह", settings: "सेटिंग्स",
   greeting: "नमस्कार", welcome: "आपका खेत, एक कदम आगे।", demo: "डेमो जानकारी",
   todayAt: "आज की मुख्य जानकारी", weatherCard: "मौसम का हाल", marketCard: "मंडी का हाल",
   rainChance: "बारिश की संभावना", humidity: "नमी", viewWeather: "मौसम देखें",
   viewMarket: "मंडी भाव देखें", yourFarm: "आपका खेत", quickActions: "त्वरित विकल्प",
-  quickHelp: "मदद के लिए", quickAskSubtitle: "मन में कोई सवाल?", quickSoilSubtitle: "अपनी मिट्टी को बेहतर जानें", quickCropSubtitle: "इस मौसम के लिए सुझाव",
+  quickHelp: "मदद के लिए", quickAskSubtitle: "मन में कोई सवाल?", quickSoilSubtitle: "अपनी मिट्टी को बेहतर जानें", quickCropSubtitle: "इस मौसम के लिए सुझाव", cropGuideSubtitle: "हर फसल की चरण-दर-चरण जानकारी",
   weatherTitle: "मौसम का हाल", weatherSub: "मौजूदा मौसम और सात दिन का पूर्वानुमान देखने के लिए शहर, जिला या गाँव खोजें।",
   currentConditions: "मौजूदा स्थिति", wind: "हवा", forecastTitle: "सात दिन का पूर्वानुमान",
   high: "अधिकतम", low: "न्यूनतम", expectedRain: "अनुमानित बारिश",
@@ -1072,7 +1074,7 @@ const teluguText: CompleteAppTranslations = {
   dashboard: "డాష్‌బోర్డ్", weather: "వాతావరణం", mandi: "మార్కెట్ ధరలు", profit: "లాభాల లెక్కింపు",
   navMain: "ప్రధానం", navFarmPlanners: "వ్యవసాయ ప్రణాళికలు", navCropSupport: "పంట వైద్యుడు మరియు పథకాలు",
   smartFarm: "స్మార్ట్ వ్యవసాయం", irrigationPlanner: "నీటిపారుదల ప్రణాళిక", soil: "నేల వివరాలు",
-  cropDoctor: "పంట వైద్యుడు", schemes: "పథకాలు మరియు సబ్సిడీలు", crops: "పంట సూచనలు",
+  cropDoctor: "పంట వైద్యుడు", cropGuide: "A-Z పంట మార్గదర్శిని", schemes: "పథకాలు మరియు సబ్సిడీలు", crops: "పంట సూచనలు",
   cropRotation: "పంట మార్పిడి ప్రణాళిక", advisory: "వ్యవసాయ సలహా", settings: "సెట్టింగ్‌లు",
   greeting: "శుభోదయం", welcome: "మీ వ్యవసాయం — ఒక అడుగు ముందుకు.", demo: "నమూనా సమాచారం",
   demoNote: "ఈ నమూనా ప్రదర్శన కోసం మాత్రమే; ఇది ప్రత్యక్షమైనది లేదా మీ ప్రాంతానికి ప్రత్యేకమైనది కాదు.",
@@ -1082,7 +1084,7 @@ const teluguText: CompleteAppTranslations = {
   editProfile: "ప్రొఫైల్ సవరించండి", setupPrompt: "వ్యక్తిగత సూచనల కోసం మీ వ్యవసాయ వివరాలు జోడించండి.",
   completeProfile: "ప్రొఫైల్ ఏర్పాటు చేయండి", quickActions: "త్వరిత ఎంపికలు", askMitra: "కృషిమిత్రను అడగండి",
   quickHelp: "మీకు సహాయం", quickAskSubtitle: "మీకు ఏదైనా ప్రశ్న ఉందా?", quickSoilSubtitle: "మీ నేల గురించి తెలుసుకోండి", quickCropSubtitle: "ఈ సీజన్‌కు పంట ఆలోచనలు",
-  soilCheck: "నేల మార్గదర్శిని చూడండి", cropPlanner: "పంట సూచనలు చూడండి", fieldNote: "ఈరోజు చిన్న శ్రద్ధ రేపటి మంచి ఫలితానికి తోడ్పడుతుంది.",
+  soilCheck: "నేల మార్గదర్శిని చూడండి", cropPlanner: "పంట సూచనలు చూడండి", cropGuideSubtitle: "ప్రతి పంటను దశలవారీగా పెంచండి", fieldNote: "ఈరోజు చిన్న శ్రద్ధ రేపటి మంచి ఫలితానికి తోడ్పడుతుంది.",
   weatherTitle: "వాతావరణ అంచనా", weatherSub: "ప్రస్తుత పరిస్థితులు, ఏడు రోజుల అంచనా కోసం నగరం, జిల్లా లేదా గ్రామాన్ని వెతకండి.",
   currentConditions: "ప్రస్తుత పరిస్థితులు", feelsLike: "అనుభూతి ఉష్ణోగ్రత", wind: "గాలి",
   nextDays: "రాబోయే రోజులు", dayToday: "ఈరోజు", dayTomorrow: "రేపు", sunny: "ఎండగా",
@@ -1357,7 +1359,7 @@ const tamilText: CompleteAppTranslations = {
   dashboard: "முகப்புப் பலகை", weather: "வானிலை", mandi: "சந்தை விலைகள்", profit: "லாபக் கணக்கீடு",
   navMain: "முக்கியம்", navFarmPlanners: "பண்ணைத் திட்டங்கள்", navCropSupport: "பயிர் மருத்துவர் மற்றும் திட்டங்கள்",
   smartFarm: "ஸ்மார்ட் விவசாயம்", irrigationPlanner: "நீர்ப்பாசனத் திட்டம்", soil: "மண் விவரம்",
-  cropDoctor: "பயிர் மருத்துவர்", schemes: "திட்டங்கள் மற்றும் மானியங்கள்", crops: "பயிர் பரிந்துரைகள்",
+  cropDoctor: "பயிர் மருத்துவர்", cropGuide: "A-Z பயிர் வழிகாட்டி", schemes: "திட்டங்கள் மற்றும் மானியங்கள்", crops: "பயிர் பரிந்துரைகள்",
   cropRotation: "பயிர் சுழற்சி திட்டம்", advisory: "விவசாய ஆலோசனை", settings: "அமைப்புகள்",
   greeting: "காலை வணக்கம்", welcome: "உங்கள் பண்ணை, ஒரு படி முன்னே.", demo: "மாதிரித் தரவு",
   demoNote: "இந்த மாதிரித் தகவல் விளக்கத்திற்காக மட்டுமே; இது நேரடி அல்லது இடத்திற்கேற்ற தகவல் அல்ல.",
@@ -1367,7 +1369,7 @@ const tamilText: CompleteAppTranslations = {
   editProfile: "விவரத்தைத் திருத்தவும்", setupPrompt: "உங்களுக்கு ஏற்ற பரிந்துரைகளுக்கு பண்ணை விவரங்களைச் சேர்க்கவும்.",
   completeProfile: "விவரத்தை அமைக்கவும்", quickActions: "விரைவு செயல்கள்", askMitra: "கிருஷிமித்ராவிடம் கேளுங்கள்",
   quickHelp: "உங்களுக்கு உதவ", quickAskSubtitle: "உங்கள் மனதில் கேள்வி உள்ளதா?", quickSoilSubtitle: "உங்கள் மண்ணை நன்றாக அறியுங்கள்", quickCropSubtitle: "இந்தப் பருவத்திற்கான யோசனைகள்",
-  soilCheck: "மண் வழிகாட்டியைப் பார்க்கவும்", cropPlanner: "பயிர் யோசனைகளைப் பார்க்கவும்",
+  soilCheck: "மண் வழிகாட்டியைப் பார்க்கவும்", cropPlanner: "பயிர் யோசனைகளைப் பார்க்கவும்", cropGuideSubtitle: "ஒவ்வொரு பயிரையும் படிப்படியாக வளர்க்கவும்",
   fieldNote: "இன்றைய சிறு கவனம் நாளைய நல்ல விளைச்சலுக்கு உதவும்.",
   weatherTitle: "வானிலை முன்னறிவிப்பு", weatherSub: "தற்போதைய நிலை மற்றும் ஏழு நாள் முன்னறிவிப்புக்காக நகரம், மாவட்டம் அல்லது கிராமத்தைத் தேடுங்கள்.",
   currentConditions: "தற்போதைய நிலை", feelsLike: "உணரப்படும் வெப்பநிலை", wind: "காற்று",
@@ -1654,7 +1656,7 @@ const marathiText: CompleteAppTranslations = {
   dashboard: "डॅशबोर्ड", weather: "हवामान", mandi: "बाजारभाव", profit: "नफा गणक",
   navMain: "मुख्य", navFarmPlanners: "शेती नियोजन", navCropSupport: "पीक डॉक्टर आणि योजना",
   smartFarm: "स्मार्ट शेती", irrigationPlanner: "सिंचन नियोजन", soil: "मातीची माहिती",
-  cropDoctor: "पीक डॉक्टर", schemes: "योजना आणि अनुदाने", crops: "पीक सूचना",
+  cropDoctor: "पीक डॉक्टर", cropGuide: "A-Z पीक मार्गदर्शक", schemes: "योजना आणि अनुदाने", crops: "पीक सूचना",
   cropRotation: "पीक फेरपालट नियोजक", advisory: "शेतीविषयक सल्ला", settings: "सेटिंग्ज",
   greeting: "शुभ सकाळ", welcome: "तुमची शेती, एक पाऊल पुढे.", demo: "नमुना माहिती",
   demoNote: "ही नमुना माहिती केवळ प्रात्यक्षिकासाठी आहे; ती थेट किंवा स्थानविशिष्ट नाही.",
@@ -1664,7 +1666,7 @@ const marathiText: CompleteAppTranslations = {
   editProfile: "माहिती संपादित करा", setupPrompt: "वैयक्तिक सूचना मिळवण्यासाठी शेतीची माहिती जोडा.",
   completeProfile: "माहिती भरा", quickActions: "जलद पर्याय", askMitra: "कृषिमित्रला विचारा",
   quickHelp: "मदतीसाठी", quickAskSubtitle: "मनात काही प्रश्न आहे का?", quickSoilSubtitle: "तुमची माती अधिक जाणून घ्या", quickCropSubtitle: "या हंगामासाठी कल्पना",
-  soilCheck: "माती मार्गदर्शक पाहा", cropPlanner: "पीक कल्पना पाहा",
+  soilCheck: "माती मार्गदर्शक पाहा", cropPlanner: "पीक कल्पना पाहा", cropGuideSubtitle: "प्रत्येक पीक टप्प्याटप्प्याने घ्या",
   fieldNote: "आजची छोटी काळजी उद्याच्या चांगल्या परिणामाला मदत करते.",
   weatherTitle: "हवामानाचा अंदाज", weatherSub: "सध्याची स्थिती आणि सात दिवसांचा अंदाज पाहण्यासाठी शहर, जिल्हा किंवा गाव शोधा.",
   currentConditions: "सध्याची स्थिती", feelsLike: "जाणवणारे तापमान", wind: "वारा",
@@ -2163,6 +2165,9 @@ function App() {
   const [notice, setNotice] = useState("");
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatInput, setChatInput] = useState("");
+  const [assistantPromptRequest, setAssistantPromptRequest] = useState<{ id: number; prompt: string } | null>(null);
+  const assistantPromptId = useRef(0);
+  const [irrigationCrop, setIrrigationCrop] = useState("");
   const [mobileMore, setMobileMore] = useState(false);
   const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<DeferredInstallPrompt | null>(null);
   const [weatherForecast, setWeatherForecast] = useState<WeatherForecast | null>(null);
@@ -2430,6 +2435,15 @@ function App() {
     setNotice("");
   }
 
+  function askAssistantWithPrompt(prompt: string) {
+    setAssistantPromptRequest({ id: ++assistantPromptId.current, prompt });
+  }
+
+  function openIrrigationForCrop(cropId: string) {
+    setIrrigationCrop(cropId);
+    navigate("irrigation");
+  }
+
   function chooseWeatherLocation(location: WeatherLocation) {
     skipAutomaticWeatherDetection.current = false;
     resetManualLanguageOverrideForLocation(location.id);
@@ -2615,10 +2629,11 @@ function App() {
           {screen === "mandi" && <Mandi t={t} isOnline={isOnline} onSnapshot={setMandiSnapshot} />}
           {screen === "profit" && <ProfitCalculator t={t} language={language} form={profitInputs} onChange={updateProfitInput} profileVillage={profile?.village ?? ""} />}
           {screen === "smartFarm" && <SmartFarm t={t} language={language} profile={profile} location={weatherLocation} forecast={weatherForecast} profitInputs={profitInputs} onProfitInputChange={updateProfitInput} mandiSnapshot={mandiSnapshot} bioInputPlan={{ recipe: bioInputRecipe, area: bioInputArea, seedBatch: bioInputSeedBatch }} navigate={navigate} />}
-          {screen === "irrigation" && <SmartIrrigationScheduler language={language === "kn" ? "kn" : "en"} forecast={weatherForecast} location={weatherLocation} profileSoil={profile?.soil ?? ""} />}
+          {screen === "irrigation" && <SmartIrrigationScheduler language={language === "kn" ? "kn" : "en"} forecast={weatherForecast} location={weatherLocation} profileSoil={profile?.soil ?? ""} initialCrop={irrigationCrop} />}
           {screen === "soil" && <><Soil t={t} profile={profile} /><OrganicBioInputCalculator t={t} language={language} recipe={bioInputRecipe} onRecipeChange={setBioInputRecipe} area={bioInputArea} onAreaChange={setBioInputArea} seedBatch={bioInputSeedBatch} onSeedBatchChange={setBioInputSeedBatch} /></>}
           {screen === "crops" && <Crops t={t} navigate={navigate} />}
           {screen === "rotation" && <CropRotationPlanner language={language} profileSoil={profile?.soil ?? ""} />}
+          {screen === "cropGuide" && <CropLifecycleGuide language={language} profileLand={profile?.land ?? ""} navigate={navigate} openIrrigation={openIrrigationForCrop} onAskAssistant={askAssistantWithPrompt} />}
           {screen === "cropDoctor" && <CropDoctor t={t} />}
           {screen === "schemes" && <GovtSchemesFinder language={language === "kn" ? "kn" : "en"} />}
           {screen === "advisory" && <Advisory t={t} language={language} messages={chatMessages} input={chatInput} setInput={setChatInput} send={sendMessage} />}
@@ -2633,6 +2648,7 @@ function App() {
         onLanguageChange={selectLanguageManually}
         weatherContext={assistantWeatherContext}
         marketContext={assistantMarketContext}
+        promptRequest={assistantPromptRequest}
       />
 
       <nav className="mobile-nav" aria-label="Mobile navigation">
@@ -2783,6 +2799,7 @@ function Dashboard({ t, profile, navigate, weatherLocation, weatherForecast, wea
             <button onClick={() => navigate("advisory")}><span className="action-icon chat-icon">✳</span><span><strong>{t("askMitra")}</strong><small>{t("quickAskSubtitle")}</small></span><b>→</b></button>
             <button onClick={() => navigate("soil")}><span className="action-icon soil-icon">◉</span><span><strong>{t("soilCheck")}</strong><small>{t("quickSoilSubtitle")}</small></span><b>→</b></button>
             <button onClick={() => navigate("crops")}><span className="action-icon crop-icon">❋</span><span><strong>{t("cropPlanner")}</strong><small>{t("quickCropSubtitle")}</small></span><b>→</b></button>
+            <button onClick={() => navigate("cropGuide")}><span className="action-icon crop-icon">🌱</span><span><strong>{t("cropGuide")}</strong><small>{t("cropGuideSubtitle")}</small></span><b>→</b></button>
           </div>
         </section>
       </div>
