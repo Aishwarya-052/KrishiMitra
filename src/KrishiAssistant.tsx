@@ -178,14 +178,14 @@ const copy = {
     microphoneError: "Allow microphone access and try again.", voiceOn: "🔊 Voice On", mute: "🔇 Mute",
     listen: "🔊 Listen", stop: "⏹ Stop", language: "AI language",
     quickAskLabel: "Suggested questions", followUpLabel: "Follow-up questions",
-    addPhoto: "Add a photo", liveCamera: "Live Camera", galleryUpload: "Upload Photo",
+    scanLeaf: "📷 Scan Leaf", addPhoto: "Add a photo", liveCamera: "Live Camera", galleryUpload: "Upload Photo",
     capturePhoto: "Capture Photo", switchCamera: "Switch Camera", closeCamera: "Close camera",
     cameraStarting: "Starting camera…", cameraNotReady: "Camera is not ready yet. Try again.",
     cameraFallback: "Live camera is unavailable; opening the photo picker.",
     selectedImage: "Selected crop photo",
     removeImage: "Remove photo", imageProcessing: "Preparing photo…",
     imageError: "Could not read or compress this photo. Try a JPEG, PNG, or WebP image.",
-    imagePrompt: "Please inspect this crop photo and identify any visible issue.",
+    imagePrompt: "Inspect this crop-leaf photo for likely pest or disease and severity. State uncertainty, give an organic remedy, and include a chemical dose per liter only if it is verified from the exact product label; otherwise do not guess.",
     shareWhatsapp: "📤 Share on WhatsApp",
   },
   kn: {
@@ -201,14 +201,14 @@ const copy = {
     microphoneError: "ಮೈಕ್ರೊಫೋನ್ ಅನುಮತಿ ನೀಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", voiceOn: "🔊 ಧ್ವನಿ ಆನ್",
     mute: "🔇 ಮ್ಯೂಟ್", listen: "🔊 ಕೇಳಿ", stop: "⏹ ನಿಲ್ಲಿಸಿ", language: "AI ಭಾಷೆ",
     quickAskLabel: "ಸೂಚಿಸಿದ ಪ್ರಶ್ನೆಗಳು", followUpLabel: "ಮುಂದಿನ ಪ್ರಶ್ನೆಗಳು",
-    addPhoto: "ಫೋಟೋ ಸೇರಿಸಿ", liveCamera: "ಲೈವ್ ಕ್ಯಾಮೆರಾ", galleryUpload: "ಫೋಟೋ ಅಪ್‌ಲೋಡ್",
+    scanLeaf: "📷 ಎಲೆ ಪರೀಕ್ಷಿಸಿ", addPhoto: "ಫೋಟೋ ಸೇರಿಸಿ", liveCamera: "ಲೈವ್ ಕ್ಯಾಮೆರಾ", galleryUpload: "ಫೋಟೋ ಅಪ್‌ಲೋಡ್",
     capturePhoto: "ಫೋಟೋ ತೆಗೆಯಿರಿ", switchCamera: "ಕ್ಯಾಮೆರಾ ಬದಲಿಸಿ", closeCamera: "ಕ್ಯಾಮೆರಾ ಮುಚ್ಚಿ",
     cameraStarting: "ಕ್ಯಾಮೆರಾ ಆರಂಭವಾಗುತ್ತಿದೆ…", cameraNotReady: "ಕ್ಯಾಮೆರಾ ಇನ್ನೂ ಸಿದ್ಧವಾಗಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
     cameraFallback: "ಲೈವ್ ಕ್ಯಾಮೆರಾ ಲಭ್ಯವಿಲ್ಲ. ಫೋಟೋ ಆಯ್ಕೆ ತೆರೆಯಲಾಗುತ್ತಿದೆ.",
     selectedImage: "ಆಯ್ಕೆ ಮಾಡಿದ ಬೆಳೆ ಚಿತ್ರ",
     removeImage: "ಚಿತ್ರ ತೆಗೆದುಹಾಕಿ", imageProcessing: "ಚಿತ್ರ ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ…",
     imageError: "ಚಿತ್ರವನ್ನು ಓದಲು ಅಥವಾ ಕುಗ್ಗಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. JPEG, PNG ಅಥವಾ WebP ಚಿತ್ರ ಪ್ರಯತ್ನಿಸಿ.",
-    imagePrompt: "ಈ ಬೆಳೆ ಚಿತ್ರದ ಪರಿಶೀಲನೆ ಮಾಡಿ, ಕಾಣುವ ಸಮಸ್ಯೆಯನ್ನು ಗುರುತಿಸಿ.",
+    imagePrompt: "ಈ ಬೆಳೆಯ ಎಲೆಯ ಚಿತ್ರದಲ್ಲಿ ಕಾಣುವ ಕೀಟ ಅಥವಾ ರೋಗ ಮತ್ತು ಅದರ ತೀವ್ರತೆಯನ್ನು ಗುರುತಿಸಿ. ಖಚಿತವಿಲ್ಲದಿದ್ದರೆ ತಿಳಿಸಿ, ಸಾವಯವ ಪರಿಹಾರ ನೀಡಿ; ನಿಖರ ಉತ್ಪನ್ನದ ಲೇಬಲ್‌ನಲ್ಲಿ ದೃಢಪಟ್ಟಿದ್ದರೆ ಮಾತ್ರ ಪ್ರತಿ ಲೀಟರ್ ರಾಸಾಯನಿಕ ಪ್ರಮಾಣ ಹೇಳಿ, ಇಲ್ಲದಿದ್ದರೆ ಊಹಿಸಬೇಡಿ.",
     shareWhatsapp: "📤 WhatsApp ಮೂಲಕ ಹಂಚಿ",
   },
   hi: {
@@ -224,14 +224,14 @@ const copy = {
     microphoneError: "माइक्रोफ़ोन की अनुमति दें और फिर कोशिश करें।", voiceOn: "🔊 आवाज़ चालू",
     mute: "🔇 म्यूट", listen: "🔊 सुनें", stop: "⏹ रोकें", language: "AI भाषा",
     quickAskLabel: "सुझाए गए सवाल", followUpLabel: "आगे के सवाल",
-    addPhoto: "फ़ोटो जोड़ें", liveCamera: "लाइव कैमरा", galleryUpload: "फ़ोटो अपलोड करें",
+    scanLeaf: "📷 पत्ती की जाँच करें", addPhoto: "फ़ोटो जोड़ें", liveCamera: "लाइव कैमरा", galleryUpload: "फ़ोटो अपलोड करें",
     capturePhoto: "तस्वीर लें", switchCamera: "कैमरा बदलें", closeCamera: "कैमरा बंद करें",
     cameraStarting: "कैमरा शुरू हो रहा है…", cameraNotReady: "कैमरा अभी तैयार नहीं है। फिर कोशिश करें।",
     cameraFallback: "लाइव कैमरा उपलब्ध नहीं है; फोटो चुनने का विकल्प खोल रहे हैं।",
     selectedImage: "चुनी गई फसल की तस्वीर",
     removeImage: "तस्वीर हटाएँ", imageProcessing: "तस्वीर तैयार हो रही है…",
     imageError: "तस्वीर पढ़ या छोटा नहीं कर सके। JPEG, PNG या WebP तस्वीर आज़माएँ।",
-    imagePrompt: "इस फसल की तस्वीर देखकर दिखाई देने वाली समस्या पहचानें।",
+    imagePrompt: "इस पत्ती की तस्वीर में संभावित कीट या रोग और उसकी गंभीरता पहचानें। अनिश्चितता बताएँ, जैविक उपाय सुझाएँ, और प्रति लीटर रासायनिक मात्रा केवल सही उत्पाद के लेबल से पुष्टि होने पर दें; अनुमान न लगाएँ।",
     shareWhatsapp: "📤 WhatsApp पर साझा करें",
   },
   te: {
@@ -247,14 +247,14 @@ const copy = {
     microphoneError: "మైక్రోఫోన్ అనుమతి ఇచ్చి మళ్లీ ప్రయత్నించండి.", voiceOn: "🔊 వాయిస్ ఆన్",
     mute: "🔇 మ్యూట్", listen: "🔊 వినండి", stop: "⏹ ఆపండి", language: "AI భాష",
     quickAskLabel: "సూచించిన ప్రశ్నలు", followUpLabel: "తదుపరి ప్రశ్నలు",
-    addPhoto: "ఫోటోను జోడించండి", liveCamera: "లైవ్ కెమెరా", galleryUpload: "ఫోటోను అప్‌లోడ్ చేయండి",
+    scanLeaf: "📷 ఆకు పరీక్షించండి", addPhoto: "ఫోటోను జోడించండి", liveCamera: "లైవ్ కెమెరా", galleryUpload: "ఫోటోను అప్‌లోడ్ చేయండి",
     capturePhoto: "ఫోటో తీయండి", switchCamera: "కెమెరా మార్చండి", closeCamera: "కెమెరా మూసివేయండి",
     cameraStarting: "కెమెరా ప్రారంభమవుతోంది…", cameraNotReady: "కెమెరా ఇంకా సిద్ధంగా లేదు. మళ్లీ ప్రయత్నించండి.",
     cameraFallback: "లైవ్ కెమెరా అందుబాటులో లేదు; ఫోటో ఎంపికను తెరుస్తున్నాం.",
     selectedImage: "ఎంచుకున్న పంట చిత్రం",
     removeImage: "చిత్రాన్ని తీసివేయండి", imageProcessing: "చిత్రాన్ని సిద్ధం చేస్తోంది…",
     imageError: "చిత్రాన్ని చదవడం లేదా చిన్నదిగా చేయడం సాధ్యం కాలేదు. JPEG, PNG లేదా WebP చిత్రాన్ని ప్రయత్నించండి.",
-    imagePrompt: "ఈ పంట చిత్రాన్ని పరిశీలించి కనిపించే సమస్యను గుర్తించండి.",
+    imagePrompt: "ఈ ఆకు చిత్రంలో కనిపించే అవకాశం ఉన్న పురుగు లేదా తెగులును, దాని తీవ్రతను గుర్తించండి. అనిశ్చితిని చెప్పి సేంద్రీయ పరిష్కారం ఇవ్వండి; ఖచ్చితమైన ఉత్పత్తి లేబుల్‌తో నిర్ధారించినప్పుడే లీటరుకు రసాయన మోతాదు చెప్పండి, ఊహించవద్దు.",
     shareWhatsapp: "📤 WhatsAppలో పంచుకోండి",
   },
   ta: {
@@ -270,14 +270,14 @@ const copy = {
     microphoneError: "ஒலிவாங்கி அனுமதியை வழங்கி மீண்டும் முயற்சிக்கவும்.", voiceOn: "🔊 குரல் இயக்கு",
     mute: "🔇 ஒலியடக்கு", listen: "🔊 கேளுங்கள்", stop: "⏹ நிறுத்து", language: "AI மொழி",
     quickAskLabel: "பரிந்துரைக்கப்பட்ட கேள்விகள்", followUpLabel: "தொடர்புடைய கேள்விகள்",
-    addPhoto: "படத்தைச் சேர்க்கவும்", liveCamera: "நேரலை கேமரா", galleryUpload: "படத்தைப் பதிவேற்றவும்",
+    scanLeaf: "📷 இலையைப் பரிசோதிக்கவும்", addPhoto: "படத்தைச் சேர்க்கவும்", liveCamera: "நேரலை கேமரா", galleryUpload: "படத்தைப் பதிவேற்றவும்",
     capturePhoto: "படம் எடுக்கவும்", switchCamera: "கேமராவை மாற்று", closeCamera: "கேமராவை மூடு",
     cameraStarting: "கேமரா தொடங்குகிறது…", cameraNotReady: "கேமரா இன்னும் தயாராகவில்லை. மீண்டும் முயற்சிக்கவும்.",
     cameraFallback: "நேரலை கேமரா இல்லை; படத் தேர்வைத் திறக்கிறோம்.",
     selectedImage: "தேர்ந்தெடுத்த பயிர்ப் படம்",
     removeImage: "படத்தை அகற்று", imageProcessing: "படம் தயாராகிறது…",
     imageError: "படத்தைப் படிக்கவோ சுருக்கவோ முடியவில்லை. JPEG, PNG அல்லது WebP படத்தை முயற்சிக்கவும்.",
-    imagePrompt: "இந்தப் பயிர்ப் படத்தைப் பார்த்து தெரியும் சிக்கலைக் கண்டறியுங்கள்.",
+    imagePrompt: "இந்த இலைப் படத்தில் சாத்தியமான பூச்சி அல்லது நோயையும் அதன் தீவிரத்தையும் கண்டறியுங்கள். உறுதியின்மையைக் கூறி இயற்கைத் தீர்வை வழங்குங்கள்; சரியான தயாரிப்பின் லேபிளில் உறுதிப்படுத்தப்பட்டால் மட்டுமே ஒரு லிட்டருக்கான வேதியியல் அளவைக் கூறுங்கள்; ஊகிக்க வேண்டாம்.",
     shareWhatsapp: "📤 WhatsApp-ல் பகிரவும்",
   },
   mr: {
@@ -293,14 +293,14 @@ const copy = {
     microphoneError: "मायक्रोफोनची परवानगी द्या आणि पुन्हा प्रयत्न करा.", voiceOn: "🔊 आवाज सुरू",
     mute: "🔇 म्यूट", listen: "🔊 ऐका", stop: "⏹ थांबवा", language: "AI भाषा",
     quickAskLabel: "सुचवलेले प्रश्न", followUpLabel: "पुढील प्रश्न",
-    addPhoto: "फोटो जोडा", liveCamera: "लाइव्ह कॅमेरा", galleryUpload: "फोटो अपलोड करा",
+    scanLeaf: "📷 पान तपासा", addPhoto: "फोटो जोडा", liveCamera: "लाइव्ह कॅमेरा", galleryUpload: "फोटो अपलोड करा",
     capturePhoto: "फोटो काढा", switchCamera: "कॅमेरा बदला", closeCamera: "कॅमेरा बंद करा",
     cameraStarting: "कॅमेरा सुरू होत आहे…", cameraNotReady: "कॅमेरा अजून तयार नाही. पुन्हा प्रयत्न करा.",
     cameraFallback: "लाइव्ह कॅमेरा उपलब्ध नाही; फोटो निवडण्याचा पर्याय उघडत आहे.",
     selectedImage: "निवडलेला पिकाचा फोटो",
     removeImage: "फोटो काढा", imageProcessing: "फोटो तयार करत आहे…",
     imageError: "फोटो वाचता किंवा लहान करता आला नाही. JPEG, PNG किंवा WebP फोटो वापरून पाहा.",
-    imagePrompt: "या पिकाच्या फोटोचे निरीक्षण करून दिसणारी समस्या ओळखा.",
+    imagePrompt: "या पानाच्या फोटोतील संभाव्य कीड किंवा रोग आणि त्याची तीव्रता ओळखा. अनिश्चितता सांगा, सेंद्रिय उपाय द्या; अचूक उत्पादनाच्या लेबलवरून खात्री झाल्यासच प्रति लिटर रासायनिक मात्रा सांगा, अंदाज लावू नका.",
     shareWhatsapp: "📤 WhatsApp वर शेअर करा",
   },
 } satisfies Record<Language, Record<string, string>>;
@@ -412,7 +412,7 @@ export default function KrishiAssistant({
   onLanguageChange: (language: Language) => void;
   weatherContext: AssistantWeatherContext | null;
   marketContext: AssistantMarketContext | null;
-  promptRequest?: { id: number; prompt: string } | null;
+  promptRequest?: { id: number; prompt: string; scanLeaf?: boolean } | null;
 }) {
   const [assistantLanguage, setAssistantLanguage] = useState(language);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
@@ -495,6 +495,7 @@ export default function KrishiAssistant({
     setInput(promptRequest.prompt);
     setError("");
     setOpen(true);
+    if (promptRequest.scanLeaf) setAttachmentMenuOpen(true);
   }, [promptRequest]);
 
   useEffect(() => {
@@ -905,6 +906,10 @@ export default function KrishiAssistant({
     void sendQuestion(undefined, question);
   }
 
+  function openLeafPhotoOptions() {
+    setAttachmentMenuOpen(true);
+  }
+
   function updateFabDrag(event: ReactPointerEvent<HTMLButtonElement>) {
     const drag = fabDragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
@@ -1115,6 +1120,14 @@ export default function KrishiAssistant({
           <span>{strings.selectedImage}</span>
           <button type="button" onClick={removeSelectedImage} aria-label={strings.removeImage}>×</button>
         </div>}
+        <button
+          type="button"
+          className="krishi-ai-scan-leaf"
+          onClick={openLeafPhotoOptions}
+          aria-expanded={attachmentMenuOpen}
+          aria-controls="krishi-ai-attachment-menu"
+          disabled={loading || compressingImage}
+        >{strings.scanLeaf}</button>
         <form className="krishi-ai-compose" onSubmit={(event) => void sendQuestion(event)}>
           <button
             type="button"

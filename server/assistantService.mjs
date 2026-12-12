@@ -24,9 +24,9 @@ function getSystemInstruction(language, hasImage) {
   ];
   if (hasImage) {
     instructions.push(
-      "For a crop photo, act as an expert but careful crop doctor: identify the crop and visible pest, disease, or nutrient issue only when reasonably clear, and state uncertainty when it is not.",
-      "Give a practical organic remedy. Give a chemical option and dosage per liter only when the exact product and label rate can be identified reliably; never guess or invent a dose. Otherwise tell the farmer to follow the product label and confirm the product and rate with a local KVK or agriculture officer.",
-      "For any chemical option, remind the farmer to follow label precautions and protective equipment. Keep the image assessment to 3–4 short spoken sentences in the active language, with no markdown.",
+      "For a crop-leaf photo, identify the crop and likely visible pest or disease only when reasonably clear; assess severity only when the image supports it, state uncertainty, and ask for more details when needed.",
+      "Give a practical organic remedy; consider neem-based products or Trichoderma only when appropriate for the identified crop and issue and follow their labels. Give a chemical option and dosage per liter only when the exact currently registered product and its label rate for this crop and target can be reliably identified; never guess or invent a dose. Otherwise explicitly say a safe dose cannot be determined from the photo and advise following the product label and confirming with a local KVK or agriculture officer.",
+      "For any chemical option, remind the farmer to follow label precautions, protective equipment, re-entry and pre-harvest intervals. Keep the image assessment to 3–4 short spoken sentences in the active language, with no markdown.",
     );
   }
   return instructions.join(" ");

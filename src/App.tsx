@@ -21,6 +21,7 @@ import SmartIrrigationScheduler from "./SmartIrrigationScheduler";
 import CropLifecycleGuide from "./CropLifecycleGuide";
 import KrishiAssistant, { type AssistantMarketContext, type AssistantWeatherContext } from "./KrishiAssistant";
 import { speakText } from "./speech";
+import { shareOnWhatsApp } from "./share";
 
 type Screen = "dashboard" | "weather" | "mandi" | "profit" | "smartFarm" | "irrigation" | "soil" | "crops" | "rotation" | "cropGuide" | "cropDoctor" | "schemes" | "advisory" | "settings";
 type Language = "en" | "kn" | "hi" | "te" | "ta" | "mr";
@@ -2167,7 +2168,7 @@ function App() {
   const [notice, setNotice] = useState("");
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatInput, setChatInput] = useState("");
-  const [assistantPromptRequest, setAssistantPromptRequest] = useState<{ id: number; prompt: string } | null>(null);
+  const [assistantPromptRequest, setAssistantPromptRequest] = useState<{ id: number; prompt: string; scanLeaf?: boolean } | null>(null);
   const assistantPromptId = useRef(0);
   const [irrigationCrop, setIrrigationCrop] = useState("");
   const [mobileMore, setMobileMore] = useState(false);
@@ -2441,6 +2442,10 @@ function App() {
     setAssistantPromptRequest({ id: ++assistantPromptId.current, prompt });
   }
 
+  function scanLeafWithAssistant(prompt: string) {
+    setAssistantPromptRequest({ id: ++assistantPromptId.current, prompt, scanLeaf: true });
+  }
+
   function openIrrigationForCrop(cropId: string) {
     setIrrigationCrop(cropId);
     navigate("irrigation");
@@ -2635,7 +2640,7 @@ function App() {
           {screen === "soil" && <><Soil t={t} profile={profile} /><OrganicBioInputCalculator t={t} language={language} recipe={bioInputRecipe} onRecipeChange={setBioInputRecipe} area={bioInputArea} onAreaChange={setBioInputArea} seedBatch={bioInputSeedBatch} onSeedBatchChange={setBioInputSeedBatch} /></>}
           {screen === "crops" && <Crops t={t} navigate={navigate} />}
           {screen === "rotation" && <CropRotationPlanner language={language} profileSoil={profile?.soil ?? ""} />}
-          {screen === "cropGuide" && <CropLifecycleGuide language={language} profileLand={profile?.land ?? ""} navigate={navigate} openIrrigation={openIrrigationForCrop} onAskAssistant={askAssistantWithPrompt} />}
+          {screen === "cropGuide" && <CropLifecycleGuide language={language} profileLand={profile?.land ?? ""} navigate={navigate} openIrrigation={openIrrigationForCrop} onAskAssistant={askAssistantWithPrompt} onScanLeaf={scanLeafWithAssistant} />}
           {screen === "cropDoctor" && <CropDoctor t={t} />}
           {screen === "schemes" && <GovtSchemesFinder language={language === "kn" ? "kn" : "en"} />}
           {screen === "advisory" && <Advisory t={t} language={language} messages={chatMessages} input={chatInput} setInput={setChatInput} send={sendMessage} />}
@@ -4501,6 +4506,19 @@ function Mandi({ t, isOnline, onSnapshot }: PageProps & { isOnline: boolean; onS
     setDateTo("");
   }
 
+  function shareMandiRecord(record: MandiRecord) {
+    const summary = [
+      `${localizeMandiTerm(record.commodity, activeLanguage)} — ${t("modalPrice")}: ${formatPrice(record.modalPrice)}`,
+      `${t("variety")}: ${record.variety ? localizeMandiTerm(record.variety, activeLanguage) : t("noVariety")}`,
+      `${t("market")}: ${localizeMandiTerm(record.market, activeLanguage)} · ${t("districtLabel")}: ${localizeMandiTerm(record.district, activeLanguage)}`,
+      `${t("arrivalDate")}: ${formatMandiDate(record.arrivalDate, activeLanguage)}`,
+      `${t("minPrice")}: ${formatPrice(record.minPrice)} · ${t("modalPrice")}: ${formatPrice(record.modalPrice)} · ${t("maxPrice")}: ${formatPrice(record.maxPrice)} (${t("price")})`,
+      dataSource === "live" ? t("marketApiSource") : t("sampleCachedMandiData"),
+      `${window.location.origin}/`,
+    ].join("\n");
+    shareOnWhatsApp(summary);
+  }
+
   return <>
     <PageHeading eyebrow={t("marketBoard")} title={t("mandiTitle")} description={t("mandiSub")} t={t}
       badge={dataSource === "live" ? "Live AGMARKNET Data" : t("sampleCachedMandiData")}
@@ -4557,11 +4575,12 @@ function Mandi({ t, isOnline, onSnapshot }: PageProps & { isOnline: boolean; onS
             <div className="modal"><span>{t("modalPrice")}</span><strong>{formatPrice(record.modalPrice)}</strong></div>
             <div><span>{t("maxPrice")}</span><strong>{formatPrice(record.maxPrice)}</strong></div>
           </div>
+          <button type="button" className="button button-outline mandi-record-share" onClick={() => shareMandiRecord(record)}>{t("shareWhatsapp")}</button>
         </article>)}</div>
         <div className="table-footnote"><span>ⓘ</span>{t("sourceUnitNote")}</div>
       </section>
       <section className="panel mandi-comparison"><div className="mandi-section-heading"><div><div className="eyebrow">{localizeMandiTerm(selectedState, activeLanguage)}</div><h2>{t("compareMarkets")}{selectedCommodity ? ` · ${localizeMandiTerm(selectedCommodity, activeLanguage)}` : ""}</h2></div><button className="button button-outline" onClick={() => setSortAscending((ascending) => !ascending)}>{t("sortByModal")}: {t(sortAscending ? "ascending" : "descending")}</button></div>
-        {comparisons.length > 0 ? <div className="comparison-grid">{comparisons.map((record, index) => <article className="comparison-card" key={`${record.market}-${record.arrivalDate}`}><div><strong>{localizeMandiTerm(record.market, activeLanguage)}</strong><small>{localizeMandiTerm(record.district, activeLanguage)}</small></div><b className={index === 0 ? "comparison-low" : index === comparisons.length - 1 ? "comparison-high" : ""}>{formatPrice(record.modalPrice)}</b><span>{t("minPrice")}: {formatPrice(record.minPrice)} · {t("maxPrice")}: {formatPrice(record.maxPrice)}</span><small>{t("arrivalDate")}: {formatMandiDate(record.arrivalDate, activeLanguage)}</small></article>)}</div> : <p className="mandi-history-empty">{selectedCommodity ? t("noCompareData") : t("chooseCropForCompare")}</p>}
+        {comparisons.length > 0 ? <div className="comparison-grid">{comparisons.map((record, index) => <article className="comparison-card" key={`${record.market}-${record.arrivalDate}`}><div><strong>{localizeMandiTerm(record.market, activeLanguage)}</strong><small>{localizeMandiTerm(record.district, activeLanguage)}</small></div><b className={index === 0 ? "comparison-low" : index === comparisons.length - 1 ? "comparison-high" : ""}>{formatPrice(record.modalPrice)}</b><span>{t("minPrice")}: {formatPrice(record.minPrice)} · {t("maxPrice")}: {formatPrice(record.maxPrice)}</span><small>{t("arrivalDate")}: {formatMandiDate(record.arrivalDate, activeLanguage)}</small><button type="button" className="button button-outline mandi-record-share" onClick={() => shareMandiRecord(record)}>{t("shareWhatsapp")}</button></article>)}</div> : <p className="mandi-history-empty">{selectedCommodity ? t("noCompareData") : t("chooseCropForCompare")}</p>}
         {highestPrice && lowestPrice && highestPrice.market !== lowestPrice.market && <div className="price-advisory"><div><strong>{t("highestReported")}</strong><span>{localizeMandiTerm(highestPrice.market, activeLanguage)} · {formatPrice(highestPrice.modalPrice)}</span></div><div><strong>{t("lowestReported")}</strong><span>{localizeMandiTerm(lowestPrice.market, activeLanguage)} · {formatPrice(lowestPrice.modalPrice)}</span></div></div>}
         <p className="transport-warning">{t("transportNote")}</p>
       </section>
@@ -4576,11 +4595,6 @@ function Mandi({ t, isOnline, onSnapshot }: PageProps & { isOnline: boolean; onS
 
 function formatRupees(value: number) {
   return `₹${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(value)}`;
-}
-
-function shareOnWhatsApp(message: string) {
-  const url = `https://wa.me/?text=${encodeURIComponent(message)}`;
-  window.open(url, "_blank", "noopener,noreferrer");
 }
 
 const expenseFields: { field: Exclude<keyof ProfitInputs, "crop" | "area" | "yieldPerAcre" | "salePrice">; label: keyof typeof text.en }[] = [

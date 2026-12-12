@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createSpeechPlayer } from "./speech";
 import { fetchMandiRecords, type MandiRecord } from "./mandiService";
+import { shareOnWhatsApp } from "./share";
 
 type Language = "en" | "kn" | "hi" | "te" | "ta" | "mr";
 type Season = "Kharif" | "Rabi" | "Zaid";
@@ -167,7 +168,7 @@ type GuideCopy = {
   harvestSigns: string; storage: string; schemes: string; selling: string; marketPrices: string;
   live: string; cached: string; loading: string; noPrices: string; marketError: string; listen: string;
   stop: string; speechError: string; offline: string; safeNote: string; askAssistant: string;
-  cropNames: Record<string, string>; askPrompt: string;
+  scanLeaf: string; shareWhatsapp: string; cropNames: Record<string, string>; askPrompt: string; scanPrompt: string;
 };
 
 const commonChemicalSafety: Record<Language, string> = {
@@ -209,6 +210,8 @@ const copy: Record<Language, GuideCopy> = {
     offline: "Guide details are available offline on this device.", safeNote: "These are general starting points, not a crop-specific prescription. Confirm local timing, variety, soil test, label directions, and current scheme rules with your KVK/agriculture officer.",
     askAssistant: "Ask KrishiAssistant", cropNames: { ragi: "Ragi", tomato: "Tomato", paddy: "Paddy", maize: "Maize", onion: "Onion", groundnut: "Groundnut", arecanut: "Arecanut", cotton: "Cotton" },
     askPrompt: "I need help identifying a pest or disease issue in my {crop} crop. Please ask me about symptoms, crop stage, and recent weather before suggesting safe next steps.",
+    scanLeaf: "📷 Scan Leaf", shareWhatsapp: "Share on WhatsApp",
+    scanPrompt: "Inspect this photo of my {crop} leaf for a likely pest or disease and severity. State uncertainty, give an organic remedy, and give chemical dosage per liter only if verified on the exact product label; do not guess.",
   },
   kn: {
     title: "A-Z ಬೆಳೆ ಮಾರ್ಗದರ್ಶಿ", subtitle: "ಭಾರತ ಮತ್ತು ಕರ್ನಾಟಕದ ಎಂಟು ಪ್ರಮುಖ ಬೆಳೆಗಳಿಗೆ ಹಂತವಾರು ಪ್ರಾಯೋಗಿಕ ಮಾರ್ಗದರ್ಶಿ.",
@@ -239,6 +242,8 @@ const copy: Record<Language, GuideCopy> = {
     offline: "ಈ ಸಾಧನದಲ್ಲಿ ಮಾರ್ಗದರ್ಶಿ ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿಯೂ ಲಭ್ಯವಿದೆ.", safeNote: "ಇವು ಸಾಮಾನ್ಯ ಆರಂಭಿಕ ಸೂಚನೆಗಳು; ನಿಖರ ಶಿಫಾರಸುಗಳಲ್ಲ. ಸ್ಥಳೀಯ ಸಮಯ, ತಳಿ, ಮಣ್ಣಿನ ಪರೀಕ್ಷೆ, ಔಷಧ ಲೇಬಲ್ ಮತ್ತು ಪ್ರಸ್ತುತ ಯೋಜನೆಗಳಿಗಾಗಿ KVK/ಕೃಷಿ ಅಧಿಕಾರಿಯನ್ನು ಸಂಪರ್ಕಿಸಿ.",
     askAssistant: "ಕೃಷಿಮಿತ್ರನನ್ನು ಕೇಳಿ", cropNames: { ragi: "ರಾಗಿ", tomato: "ಟೊಮೆಟೊ", paddy: "ಭತ್ತ", maize: "ಮೆಕ್ಕೆಜೋಳ", onion: "ಈರುಳ್ಳಿ", groundnut: "ಶೇಂಗಾ", arecanut: "ಅಡಿಕೆ", cotton: "ಹತ್ತಿ" },
     askPrompt: "ನನ್ನ {crop} ಬೆಳೆಯಲ್ಲಿ ಕೀಟ ಅಥವಾ ರೋಗದ ಸಮಸ್ಯೆ ಗುರುತಿಸಲು ಸಹಾಯ ಬೇಕು. ಸುರಕ್ಷಿತ ಮುಂದಿನ ಕ್ರಮ ಸೂಚಿಸುವ ಮೊದಲು ಲಕ್ಷಣಗಳು, ಬೆಳೆ ಹಂತ ಮತ್ತು ಇತ್ತೀಚಿನ ಹವಾಮಾನವನ್ನು ಕೇಳಿ.",
+    scanLeaf: "📷 ಎಲೆ ಪರೀಕ್ಷಿಸಿ", shareWhatsapp: "WhatsApp ನಲ್ಲಿ ಹಂಚಿಕೊಳ್ಳಿ",
+    scanPrompt: "ನನ್ನ {crop} ಎಲೆಯ ಈ ಚಿತ್ರದಲ್ಲಿ ಕಾಣುವ ಕೀಟ ಅಥವಾ ರೋಗ ಮತ್ತು ಅದರ ತೀವ್ರತೆಯನ್ನು ಗುರುತಿಸಿ. ಖಚಿತವಿಲ್ಲದಿದ್ದರೆ ತಿಳಿಸಿ, ಸಾವಯವ ಪರಿಹಾರ ನೀಡಿ; ನಿಖರ ಉತ್ಪನ್ನದ ಲೇಬಲ್ ದೃಢಪಡಿಸಿದಾಗ ಮಾತ್ರ ಪ್ರತಿ ಲೀಟರ್ ರಾಸಾಯನಿಕ ಪ್ರಮಾಣ ಹೇಳಿ, ಊಹಿಸಬೇಡಿ.",
   },
   hi: {
     title: "A-Z फसल मार्गदर्शिका", subtitle: "भारत और कर्नाटक की आठ प्रमुख फसलों के लिए चरण-दर-चरण मार्गदर्शन।",
@@ -269,6 +274,8 @@ const copy: Record<Language, GuideCopy> = {
     offline: "इस उपकरण पर मार्गदर्शिका ऑफ़लाइन उपलब्ध है।", safeNote: "ये सामान्य शुरुआती सुझाव हैं, नुस्खा नहीं। स्थानीय समय, किस्म, मिट्टी-जाँच, उत्पाद लेबल और मौजूदा योजना नियम KVK/कृषि अधिकारी से पक्का करें।",
     askAssistant: "कृषिमित्र से पूछें", cropNames: { ragi: "रागी", tomato: "टमाटर", paddy: "धान", maize: "मक्का", onion: "प्याज़", groundnut: "मूँगफली", arecanut: "सुपारी", cotton: "कपास" },
     askPrompt: "मेरी {crop} फसल में कीट या रोग की समस्या पहचानने में मदद करें। सुरक्षित अगला कदम बताने से पहले लक्षण, फसल की अवस्था और हाल का मौसम पूछें।",
+    scanLeaf: "📷 पत्ती की जाँच करें", shareWhatsapp: "WhatsApp पर साझा करें",
+    scanPrompt: "मेरी {crop} फसल की इस पत्ती की तस्वीर में संभावित कीट या रोग और उसकी गंभीरता पहचानें। अनिश्चितता बताएँ, जैविक उपाय सुझाएँ, और प्रति लीटर रासायनिक मात्रा केवल सही उत्पाद के लेबल से पुष्टि होने पर दें; अनुमान न लगाएँ।",
   },
   te: {
     title: "A-Z పంట మార్గదర్శిని", subtitle: "భారతదేశం, కర్ణాటకలోని ఎనిమిది ముఖ్య పంటలకు దశలవారీ మార్గదర్శకం.",
@@ -299,6 +306,8 @@ const copy: Record<Language, GuideCopy> = {
     offline: "ఈ పరికరంలో మార్గదర్శిని ఆఫ్‌లైన్‌లో అందుబాటులో ఉంటుంది.", safeNote: "ఇవి సాధారణ ప్రారంభ సూచనలు మాత్రమే. స్థానిక సమయం, రకం, నేల పరీక్ష, లేబుల్ సూచనలు, ప్రస్తుత పథకాల కోసం KVK/వ్యవసాయ అధికారిని సంప్రదించండి.",
     askAssistant: "కృషిమిత్రను అడగండి", cropNames: { ragi: "రాగి", tomato: "టమాటా", paddy: "వరి", maize: "మొక్కజొన్న", onion: "ఉల్లి", groundnut: "వేరుశెనగ", arecanut: "అడక", cotton: "పత్తి" },
     askPrompt: "నా {crop} పంటలో చీడ లేదా తెగులు సమస్యను గుర్తించడంలో సహాయం చేయండి. సురక్షితమైన తదుపరి చర్యలకు ముందు లక్షణాలు, పంట దశ, ఇటీవలి వాతావరణం అడగండి.",
+    scanLeaf: "📷 ఆకు పరీక్షించండి", shareWhatsapp: "WhatsAppలో పంచుకోండి",
+    scanPrompt: "నా {crop} పంట ఆకు చిత్రంలో కనిపించే అవకాశం ఉన్న పురుగు లేదా తెగులును, దాని తీవ్రతను గుర్తించండి. అనిశ్చితిని చెప్పి సేంద్రీయ పరిష్కారం ఇవ్వండి; ఖచ్చితమైన ఉత్పత్తి లేబుల్‌తో నిర్ధారించినప్పుడే లీటరుకు రసాయన మోతాదు చెప్పండి, ఊహించవద్దు.",
   },
   ta: {
     title: "A-Z பயிர் வழிகாட்டி", subtitle: "இந்தியா மற்றும் கர்நாடகாவின் எட்டு முக்கிய பயிர்களுக்கான படிப்படியான வழிகாட்டி.",
@@ -329,6 +338,8 @@ const copy: Record<Language, GuideCopy> = {
     offline: "இந்தச் சாதனத்தில் வழிகாட்டி ஆஃப்லைனிலும் கிடைக்கும்.", safeNote: "இவை பொதுவான தொடக்க வழிகாட்டுதல்கள்; பரிந்துரை அல்ல. உள்ளூர் காலம், ரகம், மண் பரிசோதனை, லேபிள் மற்றும் திட்ட விதிகளை KVK/வேளாண் அலுவலரிடம் உறுதி செய்யவும்.",
     askAssistant: "கிருஷிமித்ராவிடம் கேளுங்கள்", cropNames: { ragi: "கேழ்வரகு", tomato: "தக்காளி", paddy: "நெல்", maize: "மக்காச்சோளம்", onion: "வெங்காயம்", groundnut: "நிலக்கடலை", arecanut: "பாக்கு", cotton: "பருத்தி" },
     askPrompt: "என் {crop} பயிரில் பூச்சி அல்லது நோய் சிக்கலைக் கண்டறிய உதவுங்கள். பாதுகாப்பான அடுத்த படிகளைச் சொல்வதற்கு முன் அறிகுறிகள், பயிர் நிலை மற்றும் சமீபத்திய வானிலையைக் கேளுங்கள்.",
+    scanLeaf: "📷 இலையைப் பரிசோதிக்கவும்", shareWhatsapp: "WhatsApp-ல் பகிரவும்",
+    scanPrompt: "என் {crop} பயிரின் இந்த இலைப் படத்தில் சாத்தியமான பூச்சி அல்லது நோயையும் அதன் தீவிரத்தையும் கண்டறியுங்கள். உறுதியின்மையைக் கூறி இயற்கைத் தீர்வை வழங்குங்கள்; சரியான தயாரிப்பின் லேபிளில் உறுதிப்படுத்தப்பட்டால் மட்டுமே ஒரு லிட்டருக்கான வேதியியல் அளவைக் கூறுங்கள்; ஊகிக்க வேண்டாம்.",
   },
   mr: {
     title: "A-Z पीक मार्गदर्शक", subtitle: "भारत आणि कर्नाटकातील आठ महत्त्वाच्या पिकांसाठी टप्प्याटप्प्याने मार्गदर्शन.",
@@ -359,6 +370,8 @@ const copy: Record<Language, GuideCopy> = {
     offline: "या उपकरणावर मार्गदर्शक ऑफलाइन उपलब्ध आहे.", safeNote: "ही सामान्य सुरुवातीची माहिती आहे, पीकनिहाय शिफारस नाही. स्थानिक वेळ, वाण, माती तपासणी, लेबल व सध्याचे योजना नियम KVK/कृषी अधिकाऱ्यांकडून खात्री करा.",
     askAssistant: "कृषिमित्राला विचारा", cropNames: { ragi: "नाचणी", tomato: "टोमॅटो", paddy: "भात", maize: "मका", onion: "कांदा", groundnut: "भुईमूग", arecanut: "सुपारी", cotton: "कापूस" },
     askPrompt: "माझ्या {crop} पिकातील कीड किंवा रोगाची समस्या ओळखण्यास मदत करा. सुरक्षित पुढील उपाय सांगण्यापूर्वी लक्षणे, पिकाची अवस्था आणि अलीकडील हवामान विचारा.",
+    scanLeaf: "📷 पान तपासा", shareWhatsapp: "WhatsApp वर शेअर करा",
+    scanPrompt: "माझ्या {crop} पिकाच्या या पानाच्या फोटोतील संभाव्य कीड किंवा रोग आणि त्याची तीव्रता ओळखा. अनिश्चितता सांगा, सेंद्रिय उपाय द्या; अचूक उत्पादनाच्या लेबलवरून खात्री झाल्यासच प्रति लिटर रासायनिक मात्रा सांगा, अंदाज लावू नका.",
   },
 };
 
@@ -508,9 +521,10 @@ type Props = {
   navigate: (screen: "irrigation" | "schemes" | "mandi") => void;
   openIrrigation: (cropId: string) => void;
   onAskAssistant: (prompt: string) => void;
+  onScanLeaf: (prompt: string) => void;
 };
 
-export default function CropLifecycleGuide({ language, profileLand, navigate, openIrrigation, onAskAssistant }: Props) {
+export default function CropLifecycleGuide({ language, profileLand, navigate, openIrrigation, onAskAssistant, onScanLeaf }: Props) {
   const strings = copy[language];
   const [crops] = useState(readCachedGuides);
   const profileArea = getArea(profileLand);
@@ -602,6 +616,12 @@ export default function CropLifecycleGuide({ language, profileLand, navigate, op
     }
     if (!selectedCrop) return;
     void speechPlayer.current?.play(getLocalizedSpeech(selectedCrop, stageIndex, actualArea, language, strings), stageIndex);
+  }
+
+  function shareStage(stageIndex: number) {
+    if (!selectedCrop) return;
+    const summary = getLocalizedSpeech(selectedCrop, stageIndex, actualArea, language, strings);
+    shareOnWhatsApp(`${summary}\n\n${window.location.origin}/`);
   }
 
   const cropName = selectedCrop ? strings.cropNames[selectedCrop.id] : "";
@@ -700,7 +720,10 @@ export default function CropLifecycleGuide({ language, profileLand, navigate, op
                   <article><span>{strings.symptoms}</span><strong>{selectedCrop.symptoms}</strong></article>
                   <article><span>{strings.organicCare}</span><strong>{selectedCrop.organic}</strong></article>
                   <article className="crop-guide-chemical"><span>{strings.chemicalSafety}</span><strong>{commonChemicalSafety[language]}</strong></article>
-                  <div className="crop-guide-actions"><button type="button" className="button button-primary" onClick={() => onAskAssistant(strings.askPrompt.replace("{crop}", cropName))}>{strings.askAssistant}<span>→</span></button></div>
+                  <div className="crop-guide-actions">
+                    <button type="button" className="button button-primary" onClick={() => onAskAssistant(strings.askPrompt.replace("{crop}", cropName))}>{strings.askAssistant}<span>→</span></button>
+                    <button type="button" className="button button-outline" onClick={() => onScanLeaf(strings.scanPrompt.replace("{crop}", cropName))}>{strings.scanLeaf}</button>
+                  </div>
                 </div>}
                 {stageIndex === 4 && <div className="crop-guide-detail-grid">
                   <article><span>{strings.harvestSigns}</span><strong>{selectedCrop.maturity}</strong></article>
@@ -721,6 +744,7 @@ export default function CropLifecycleGuide({ language, profileLand, navigate, op
                   <button type="button" className="crop-guide-listen" onClick={() => listen(stageIndex)} aria-pressed={speakingStage === stageIndex}>
                     {speakingStage === stageIndex ? "■" : "🔊"} {speakingStage === stageIndex ? strings.stop : strings.listen}
                   </button>
+                  <button type="button" className="crop-guide-share" onClick={() => shareStage(stageIndex)}>{strings.shareWhatsapp}</button>
                   {speechError && <small role="status">{strings.speechError}</small>}
                 </div>
               </div>}
